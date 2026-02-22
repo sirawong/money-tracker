@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS saving_goals;
+DROP TABLE IF EXISTS installment_plans;
+DROP TABLE IF EXISTS budget_categories;
+DROP TABLE IF EXISTS budgets;
+DROP TABLE IF EXISTS transactions;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS accounts;
+DROP TABLE IF EXISTS books;
+DROP TABLE IF EXISTS users;
+DROP EXTENSION IF EXISTS "uuid-ossp";
