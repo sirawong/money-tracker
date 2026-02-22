@@ -6,11 +6,12 @@ import (
 	"log"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/siraphopw/money-tracker/config"
 )
 
-// NewPool creates a pgxpool connection pool and returns a cleanup func that closes it.
-func NewPool(cfg config.Config) (*pgxpool.Pool, func(), error) {
+// ProvidePool creates a pgxpool connection pool and returns a cleanup func that closes it.
+func ProvidePool(cfg config.Config) (*pgxpool.Pool, func(), error) {
 	pool, err := pgxpool.New(context.Background(), cfg.DBSource)
 	if err != nil {
 		return nil, nil, fmt.Errorf("connect to database: %w", err)

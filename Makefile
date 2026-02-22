@@ -2,7 +2,7 @@ DB_URL=postgresql://postgres:password@localhost:5432/money_tracker?sslmode=disab
 
 .PHONY: run build migrate-up migrate-down sqlc createdb dropdb \
         docker-build docker-up docker-down docker-db \
-        wire generate
+        wire wire-install generate
 
 run:
 	go run cmd/api/main.go
@@ -31,8 +31,12 @@ migrate-down-1:
 sqlc:
 	sqlc generate
 
+wire-install:
+	go install github.com/google/wire/cmd/wire@latest
+
 wire:
-	go run -mod=mod github.com/google/wire/cmd/wire ./cmd/api/di/
+	@test -f scripts/gen_wire.sh || (echo "Error: Script not found"; exit 1)
+	bash scripts/gen_wire.sh
 
 generate: wire sqlc
 

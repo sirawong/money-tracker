@@ -10,6 +10,9 @@ import (
 	"github.com/siraphopw/money-tracker/config"
 	"github.com/siraphopw/money-tracker/db"
 	"github.com/siraphopw/money-tracker/internal/delivery"
+	"github.com/siraphopw/money-tracker/internal/delivery/handler"
+	"github.com/siraphopw/money-tracker/internal/repository/postgres"
+	"github.com/siraphopw/money-tracker/internal/usecase/auth"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
 
@@ -17,29 +20,36 @@ import (
 
 // NewApplication is the wire injector. Dependency graph:
 //
-//	cfgPath → config.Load → Config
-//	  Config → db.NewPool  → (*pgxpool.Pool, cleanup:pool.Close)
-//	  Config → newTokenMaker → *PasetoMaker → delivery.NewRouter → *gin.Engine
-//	  Config + *gin.Engine + *pgxpool.Pool → newHTTPServer → *http.Server
+//	cfgPath → config.ProvideConfig → Config
+//	  Config → db.ProvidePool  → (*pgxpool.Pool, cleanup:pool.Close)
+//	  *pgxpool.Pool → newQueries → *db.Queries
+//	  *db.Queries → postgres.ProvideUserRepo → domain.UserRepository
+//	  domain.UserRepository + *PasetoMaker + Config → auth.ProvideUsecase → *auth.Usecase
+//	  *auth.Usecase → handler.ProvideAuthHandler → *handler.AuthHandler
+//	  Config → token.ProvidePasetoMaker → *PasetoMaker
+//	  *PasetoMaker + *AuthHandler → delivery.ProvideRouter → *gin.Engine
+//	  Config + *gin.Engine → newHTTPServer → *http.Server
 //	  *http.Server + Config → newApplication → *Application
-//
-// Returned cleanup = pool.Close only; HTTP shutdown is via Application.Shutdown(ctx).
 func NewApplication(cfgPath string) (*Application, func(), error) {
-	configConfig, err := config.Load(cfgPath)
+	configConfig, err := config.ProvideConfig(cfgPath)
 	if err != nil {
 		return nil, nil, err
 	}
-	pasetoMaker, err := token.NewPasetoMaker(configConfig)
+	pasetoMaker, err := token.ProvidePasetoMaker(configConfig)
 	if err != nil {
 		return nil, nil, err
 	}
-	engine := delivery.NewRouter(pasetoMaker)
+	pool, cleanup, err := db.ProvidePool(configConfig)
+	if err != nil {
+		return nil, nil, err
+	}
+	queries := newQueries(pool)
+	userRepository := postgres.ProvideUserRepo(queries)
+	usecase := auth.ProvideUsecase(userRepository, pasetoMaker, configConfig)
+	authHandler := handler.ProvideAuthHandler(usecase)
+	engine := delivery.ProvideRouter(pasetoMaker, authHandler)
 	server := newHTTPServer(configConfig, engine)
-	pool, cleanup, err := db.NewPool(configConfig)
-	if err != nil {
-		return nil, nil, err
-	}
-	application := newApplication(server, configConfig, pool)
+	application := newApplication(server, configConfig)
 	return application, func() {
 		cleanup()
 	}, nil

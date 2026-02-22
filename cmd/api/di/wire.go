@@ -6,26 +6,30 @@ import (
 	"github.com/google/wire"
 
 	"github.com/siraphopw/money-tracker/config"
-	dbpool "github.com/siraphopw/money-tracker/db"
-	"github.com/siraphopw/money-tracker/internal/delivery"
-	"github.com/siraphopw/money-tracker/pkg/token"
+	dbDi "github.com/siraphopw/money-tracker/db/di"
+	internalDi "github.com/siraphopw/money-tracker/internal/di"
+	pkgDi "github.com/siraphopw/money-tracker/pkg/di"
 )
 
 // NewApplication is the wire injector. Dependency graph:
 //
-//	cfgPath → config.Load → Config
-//	  Config → db.NewPool  → (*pgxpool.Pool, cleanup:pool.Close)
-//	  Config → newTokenMaker → *PasetoMaker → delivery.NewRouter → *gin.Engine
-//	  Config + *gin.Engine + *pgxpool.Pool → newHTTPServer → *http.Server
+//	cfgPath → config.ProvideConfig → Config
+//	  Config → db.ProvidePool  → (*pgxpool.Pool, cleanup:pool.Close)
+//	  *pgxpool.Pool → newQueries → *db.Queries
+//	  *db.Queries → postgres.ProvideUserRepo → domain.UserRepository
+//	  domain.UserRepository + *PasetoMaker + Config → auth.ProvideUsecase → *auth.Usecase
+//	  *auth.Usecase → handler.ProvideAuthHandler → *handler.AuthHandler
+//	  Config → token.ProvidePasetoMaker → *PasetoMaker
+//	  *PasetoMaker + *AuthHandler → delivery.ProvideRouter → *gin.Engine
+//	  Config + *gin.Engine → newHTTPServer → *http.Server
 //	  *http.Server + Config → newApplication → *Application
-//
-// Returned cleanup = pool.Close only; HTTP shutdown is via Application.Shutdown(ctx).
 func NewApplication(cfgPath string) (*Application, func(), error) {
 	wire.Build(
-		config.Load,
-		dbpool.NewPool,
-		token.NewPasetoMaker,
-		delivery.NewRouter,
+		config.ProvideConfig,
+		internalDi.InternalSet,
+		pkgDi.PkgSet,
+		dbDi.DbSet,
+		newQueries,
 		newHTTPServer,
 		newApplication,
 	)

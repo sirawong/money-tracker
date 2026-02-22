@@ -6,9 +6,6 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/siraphopw/money-tracker/config"
 )
 
@@ -18,18 +15,8 @@ type Application struct {
 	cfg        config.Config
 }
 
-func newApplication(srv *http.Server, cfg config.Config, _ *pgxpool.Pool) *Application {
+func newApplication(srv *http.Server, cfg config.Config) *Application {
 	return &Application{httpServer: srv, cfg: cfg}
-}
-
-// newHTTPServer builds the *http.Server.
-// The _ *pgxpool.Pool param keeps db.NewPool in the wire graph so pool.Close()
-// is included in the cleanup chain, even though the pool isn't used here directly.
-func newHTTPServer(cfg config.Config, router *gin.Engine) *http.Server {
-	return &http.Server{
-		Addr:    cfg.ServerAddress,
-		Handler: router,
-	}
 }
 
 // Start launches the HTTP server in a background goroutine.

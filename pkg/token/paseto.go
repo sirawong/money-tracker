@@ -28,7 +28,7 @@ func (p *Payload) Valid() error {
 	return nil
 }
 
-func NewPasetoMaker(cfg config.Config) (*PasetoMaker, error) {
+func ProvidePasetoMaker(cfg config.Config) (*PasetoMaker, error) {
 	if len(cfg.TokenSymmetricKey) != 32 {
 		return nil, errors.New("invalid key size: must be exactly 32 characters")
 	}
