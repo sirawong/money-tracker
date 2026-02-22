@@ -11,9 +11,19 @@ import (
 )
 
 type Querier interface {
+	CreateBook(ctx context.Context, arg CreateBookParams) (Book, error)
+	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteBook(ctx context.Context, id pgtype.UUID) error
+	DeleteCategory(ctx context.Context, id pgtype.UUID) error
+	GetBook(ctx context.Context, id pgtype.UUID) (Book, error)
+	GetCategory(ctx context.Context, id pgtype.UUID) (Category, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	ListBooksByUser(ctx context.Context, userID pgtype.UUID) ([]Book, error)
+	ListCategoriesByBook(ctx context.Context, bookID pgtype.UUID) ([]Category, error)
+	UpdateBook(ctx context.Context, arg UpdateBookParams) (Book, error)
+	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)
 }
 
 var _ Querier = (*Queries)(nil)

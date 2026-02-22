@@ -1,0 +1,48 @@
+package handler
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/siraphopw/money-tracker/internal/handler/handler"
+	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/pkg/token"
+)
+
+func ProvideRouter(
+	tokenMaker *token.PasetoMaker,
+	authHandler *handler.AuthHandler,
+	bookHandler *handler.BookHandler,
+	categoryHandler *handler.CategoryHandler,
+) *gin.Engine {
+	r := gin.Default()
+
+	r.GET("/health", func(ctx *gin.Context) {
+		ctx.JSON(200, gin.H{"status": "ok"})
+	})
+
+	v1 := r.Group("/api/v1")
+	{
+		authRoutes := v1.Group("/auth")
+		authRoutes.POST("/register", authHandler.Register)
+		authRoutes.POST("/login", authHandler.Login)
+
+		protected := v1.Group("/")
+		protected.Use(middleware.Auth(tokenMaker))
+
+		books := protected.Group("/books")
+		books.POST("", bookHandler.Create)
+		books.GET("", bookHandler.List)
+		books.GET("/:book_id", bookHandler.Get)
+		books.PUT("/:book_id", bookHandler.Update)
+		books.DELETE("/:book_id", bookHandler.Delete)
+
+		categories := protected.Group("/books/:book_id/categories")
+		categories.POST("", categoryHandler.Create)
+		categories.GET("", categoryHandler.List)
+		categories.GET("/:category_id", categoryHandler.Get)
+		categories.PUT("/:category_id", categoryHandler.Update)
+		categories.DELETE("/:category_id", categoryHandler.Delete)
+	}
+
+	return r
+}

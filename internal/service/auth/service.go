@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/siraphopw/money-tracker/config"
+	"github.com/siraphopw/money-tracker/internal/config"
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -22,17 +22,17 @@ type LoginResult struct {
 	User        domain.User
 }
 
-type Usecase struct {
+type Service struct {
 	userRepo domain.UserRepository
 	maker    *token.PasetoMaker
 	cfg      config.Config
 }
 
-func ProvideUsecase(userRepo domain.UserRepository, maker *token.PasetoMaker, cfg config.Config) *Usecase {
-	return &Usecase{userRepo: userRepo, maker: maker, cfg: cfg}
+func ProvideService(userRepo domain.UserRepository, maker *token.PasetoMaker, cfg config.Config) *Service {
+	return &Service{userRepo: userRepo, maker: maker, cfg: cfg}
 }
 
-func (u *Usecase) Register(ctx context.Context, params RegisterParams) (domain.User, error) {
+func (u *Service) Register(ctx context.Context, params RegisterParams) (domain.User, error) {
 	hashed, err := bcrypt.GenerateFromPassword([]byte(params.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return domain.User{}, err
@@ -50,7 +50,7 @@ func (u *Usecase) Register(ctx context.Context, params RegisterParams) (domain.U
 	})
 }
 
-func (u *Usecase) Login(ctx context.Context, email, password string) (LoginResult, error) {
+func (u *Service) Login(ctx context.Context, email, password string) (LoginResult, error) {
 	user, err := u.userRepo.GetByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserNotFound) {

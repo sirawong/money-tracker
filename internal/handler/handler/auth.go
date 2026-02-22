@@ -7,14 +7,14 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	"github.com/siraphopw/money-tracker/internal/usecase/auth"
+	"github.com/siraphopw/money-tracker/internal/service/auth"
 )
 
 type AuthHandler struct {
-	uc *auth.Usecase
+	uc *auth.Service
 }
 
-func ProvideAuthHandler(uc *auth.Usecase) *AuthHandler {
+func ProvideAuthHandler(uc *auth.Service) *AuthHandler {
 	return &AuthHandler{uc: uc}
 }
 

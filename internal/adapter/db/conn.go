@@ -7,11 +7,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/siraphopw/money-tracker/config"
+	"github.com/siraphopw/money-tracker/internal/config"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
-// ProvidePool creates a pgxpool connection pool and returns a cleanup func that closes it.
-func ProvidePool(cfg config.Config) (*pgxpool.Pool, func(), error) {
+// ProvideConnDB creates a pgxpool connection pool and returns a cleanup func that closes it.
+func ProvideConnDB(cfg config.Config) (*db.Queries, func(), error) {
 	pool, err := pgxpool.New(context.Background(), cfg.DBSource)
 	if err != nil {
 		return nil, nil, fmt.Errorf("connect to database: %w", err)
@@ -21,5 +22,5 @@ func ProvidePool(cfg config.Config) (*pgxpool.Pool, func(), error) {
 		return nil, nil, fmt.Errorf("ping database: %w", err)
 	}
 	log.Println("database connected")
-	return pool, func() { pool.Close() }, nil
+	return db.New(pool), func() { pool.Close() }, nil
 }

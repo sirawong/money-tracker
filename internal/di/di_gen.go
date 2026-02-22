@@ -3,15 +3,17 @@ package di
 
 import (
 	"github.com/google/wire"
-	internal_delivery "github.com/siraphopw/money-tracker/internal/delivery"
-	internal_delivery_handler "github.com/siraphopw/money-tracker/internal/delivery/handler"
-	internal_repository_postgres "github.com/siraphopw/money-tracker/internal/repository/postgres"
-	internal_usecase_di "github.com/siraphopw/money-tracker/internal/usecase/di"
+	internal_adapter_db_di "github.com/siraphopw/money-tracker/internal/adapter/db/di"
+	internal_config "github.com/siraphopw/money-tracker/internal/config"
+	internal_handler_di "github.com/siraphopw/money-tracker/internal/handler/di"
+	internal_repository_di "github.com/siraphopw/money-tracker/internal/repository/di"
+	internal_service_di "github.com/siraphopw/money-tracker/internal/service/di"
 )
 
 var InternalSet = wire.NewSet(
-	internal_usecase_di.UsecaseSet,
-	internal_repository_postgres.ProvideUserRepo,
-	internal_delivery_handler.ProvideAuthHandler,
-	internal_delivery.ProvideRouter,
+	internal_adapter_db_di.DbSet,
+	internal_handler_di.HandlerSet,
+	internal_repository_di.RepositorySet,
+	internal_service_di.ServiceSet,
+	internal_config.ProvideConfig,
 )

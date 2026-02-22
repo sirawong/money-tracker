@@ -7,12 +7,14 @@
 package di
 
 import (
-	"github.com/siraphopw/money-tracker/config"
-	"github.com/siraphopw/money-tracker/db"
-	"github.com/siraphopw/money-tracker/internal/delivery"
-	"github.com/siraphopw/money-tracker/internal/delivery/handler"
+	"github.com/siraphopw/money-tracker/internal/adapter/db"
+	"github.com/siraphopw/money-tracker/internal/config"
+	handler2 "github.com/siraphopw/money-tracker/internal/handler"
+	"github.com/siraphopw/money-tracker/internal/handler/handler"
 	"github.com/siraphopw/money-tracker/internal/repository/postgres"
-	"github.com/siraphopw/money-tracker/internal/usecase/auth"
+	"github.com/siraphopw/money-tracker/internal/service/auth"
+	"github.com/siraphopw/money-tracker/internal/service/book"
+	"github.com/siraphopw/money-tracker/internal/service/category"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
 
@@ -39,16 +41,21 @@ func NewApplication(cfgPath string) (*Application, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	pool, cleanup, err := db.ProvidePool(configConfig)
+	queries, cleanup, err := db.ProvideConnDB(configConfig)
 	if err != nil {
 		return nil, nil, err
 	}
-	queries := newQueries(pool)
 	userRepository := postgres.ProvideUserRepo(queries)
-	usecase := auth.ProvideUsecase(userRepository, pasetoMaker, configConfig)
-	authHandler := handler.ProvideAuthHandler(usecase)
-	engine := delivery.ProvideRouter(pasetoMaker, authHandler)
-	server := newHTTPServer(configConfig, engine)
+	service := auth.ProvideService(userRepository, pasetoMaker, configConfig)
+	authHandler := handler.ProvideAuthHandler(service)
+	bookRepository := postgres.ProvideBookRepo(queries)
+	bookService := book.ProvideService(bookRepository)
+	bookHandler := handler.ProvideBookHandler(bookService)
+	categoryRepository := postgres.ProvideCategoryRepo(queries)
+	categoryService := category.ProvideService(categoryRepository, bookRepository)
+	categoryHandler := handler.ProvideCategoryHandler(categoryService)
+	engine := handler2.ProvideRouter(pasetoMaker, authHandler, bookHandler, categoryHandler)
+	server := handler2.ProvideHTTPServer(configConfig, engine)
 	application := newApplication(server, configConfig)
 	return application, func() {
 		cleanup()

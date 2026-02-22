@@ -3,9 +3,9 @@ package di
 
 import (
 	"github.com/google/wire"
-	db "github.com/siraphopw/money-tracker/db"
+	internal_adapter_db "github.com/siraphopw/money-tracker/internal/adapter/db"
 )
 
 var DbSet = wire.NewSet(
-	db.ProvidePool,
+	internal_adapter_db.ProvideConnDB,
 )

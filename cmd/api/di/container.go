@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/siraphopw/money-tracker/config"
+	"github.com/siraphopw/money-tracker/internal/config"
 )
 
 // Application holds the wired-up dependencies for the running server.

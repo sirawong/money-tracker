@@ -7,7 +7,7 @@ import (
 	"aidanwoods.dev/go-paseto"
 	"github.com/google/uuid"
 
-	"github.com/siraphopw/money-tracker/config"
+	"github.com/siraphopw/money-tracker/internal/config"
 )
 
 type PasetoMaker struct {
