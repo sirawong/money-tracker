@@ -30,6 +30,7 @@ type UpdateBookParams struct {
 	Color *string
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/book_repo.go -package=mock
 type BookRepository interface {
 	Create(ctx context.Context, params CreateBookParams) (Book, error)
 	GetByID(ctx context.Context, id uuid.UUID) (Book, error)

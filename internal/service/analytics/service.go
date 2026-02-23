@@ -11,6 +11,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/errs"
 )
 
+//go:generate mockgen -source=$GOFILE -destination=mock/service.go -package=mock
 type Service interface {
 	GetCashFlow(ctx context.Context, userID, bookID uuid.UUID, period string, from, to time.Time) ([]domain.CashFlowPeriod, error)
 	GetSpendingBreakdown(ctx context.Context, userID, bookID uuid.UUID, from, to time.Time) ([]domain.SpendingItem, error)

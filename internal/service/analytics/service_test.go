@@ -40,8 +40,6 @@ var (
 	testTo   = time.Date(2025, 12, 31, 0, 0, 0, 0, time.UTC)
 )
 
-// ── GetCashFlow ───────────────────────────────────────────────────────────────
-
 func TestService_GetCashFlow_Monthly(t *testing.T) {
 	svc, aRepo, _, bookRepo := setup(t)
 	userID := uuid.New()
@@ -82,8 +80,6 @@ func TestService_GetCashFlow_BookForbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
 
-// ── GetSpendingBreakdown ──────────────────────────────────────────────────────
-
 func TestService_GetSpendingBreakdown_Success(t *testing.T) {
 	svc, aRepo, _, bookRepo := setup(t)
 	userID := uuid.New()
@@ -111,8 +107,6 @@ func TestService_GetSpendingBreakdown_BookForbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
 
-// ── GetNetWorth ───────────────────────────────────────────────────────────────
-
 func TestService_GetNetWorth_Success(t *testing.T) {
 	svc, aRepo, _, bookRepo := setup(t)
 	userID := uuid.New()
@@ -132,8 +126,6 @@ func TestService_GetNetWorth_Success(t *testing.T) {
 	assert.True(t, got.Total.Equal(decimal.NewFromInt(70000)))
 }
 
-// ── GetCreditCardSummary ──────────────────────────────────────────────────────
-
 func TestService_GetCreditCardSummary_Success(t *testing.T) {
 	svc, aRepo, _, bookRepo := setup(t)
 	userID := uuid.New()
@@ -150,8 +142,6 @@ func TestService_GetCreditCardSummary_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, got, 1)
 }
-
-// ── GetSavingGoalVelocity ─────────────────────────────────────────────────────
 
 func TestService_GetSavingGoalVelocity_Empty(t *testing.T) {
 	svc, _, goalRepo, bookRepo := setup(t)
@@ -172,7 +162,6 @@ func TestService_GetSavingGoalVelocity_WithEstimation(t *testing.T) {
 	userID := uuid.New()
 	bookID := uuid.New()
 
-	// Goal created 30 days ago with good progress → should have estimated completion
 	goal := domain.SavingGoal{
 		ID:            uuid.New(),
 		BookID:        bookID,
@@ -197,12 +186,11 @@ func TestService_GetSavingGoalVelocity_CompletedGoal(t *testing.T) {
 	userID := uuid.New()
 	bookID := uuid.New()
 
-	// Completed goal — no estimation needed
 	goal := domain.SavingGoal{
 		ID:            uuid.New(),
 		BookID:        bookID,
 		TargetAmount:  decimal.NewFromInt(5000),
-		CurrentAmount: decimal.NewFromInt(5000), // IsCompleted() = true
+		CurrentAmount: decimal.NewFromInt(5000),
 		CreatedAt:     time.Now().AddDate(0, 0, -60),
 	}
 
@@ -221,7 +209,6 @@ func TestService_GetSavingGoalVelocity_ZeroAmount(t *testing.T) {
 	userID := uuid.New()
 	bookID := uuid.New()
 
-	// No savings yet — cannot estimate
 	goal := domain.SavingGoal{
 		ID:            uuid.New(),
 		BookID:        bookID,
@@ -245,13 +232,12 @@ func TestService_GetSavingGoalVelocity_NewGoalLessThanOneDay(t *testing.T) {
 	userID := uuid.New()
 	bookID := uuid.New()
 
-	// Created just now — daysElapsed < 1
 	goal := domain.SavingGoal{
 		ID:            uuid.New(),
 		BookID:        bookID,
 		TargetAmount:  decimal.NewFromInt(10000),
 		CurrentAmount: decimal.NewFromInt(1000),
-		CreatedAt:     time.Now(), // today
+		CreatedAt:     time.Now(),
 	}
 
 	expectBookOwned(bookRepo, bookID, userID)
@@ -273,8 +259,6 @@ func TestService_GetSavingGoalVelocity_BookForbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
-
-// ── GetClaimExposure ──────────────────────────────────────────────────────────
 
 func TestService_GetClaimExposure_Success(t *testing.T) {
 	svc, aRepo, _, bookRepo := setup(t)

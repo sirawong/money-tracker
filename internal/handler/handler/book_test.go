@@ -42,8 +42,6 @@ func fakeBook(userID uuid.UUID) domain.Book {
 	}
 }
 
-// ── Create ────────────────────────────────────────────────────────────────────
-
 func TestBookHandler_Create_Success(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -75,13 +73,10 @@ func TestBookHandler_Create_BadRequest(t *testing.T) {
 	svc := mockbooksvc.NewMockService(ctrl)
 	r := newBookRouter(svc, uuid.New())
 
-	// name is required — empty body should fail binding
 	w := doRequest(r, http.MethodPost, "/books", `{}`)
 
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
-
-// ── List ──────────────────────────────────────────────────────────────────────
 
 func TestBookHandler_List_Success(t *testing.T) {
 	ctrl := gomock.NewController(t)
@@ -118,8 +113,6 @@ func TestBookHandler_List_Empty(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 }
-
-// ── Get ───────────────────────────────────────────────────────────────────────
 
 func TestBookHandler_Get_Success(t *testing.T) {
 	ctrl := gomock.NewController(t)
@@ -186,8 +179,6 @@ func TestBookHandler_Get_InvalidID(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 
-// ── Update ────────────────────────────────────────────────────────────────────
-
 func TestBookHandler_Update_Success(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -230,8 +221,6 @@ func TestBookHandler_Update_Forbidden(t *testing.T) {
 
 	assert.Equal(t, http.StatusForbidden, w.Code)
 }
-
-// ── Delete ────────────────────────────────────────────────────────────────────
 
 func TestBookHandler_Delete_Success(t *testing.T) {
 	ctrl := gomock.NewController(t)

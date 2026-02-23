@@ -9,6 +9,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/errs"
 )
 
+//go:generate mockgen -source=$GOFILE -destination=mock/service.go -package=mock
 type Service interface {
 	Create(ctx context.Context, userID uuid.UUID, params domain.CreateCategoryParams) (domain.Category, error)
 	List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.Category, error)

@@ -19,7 +19,7 @@ import (
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
 
-const testSymmetricKey = "12345678901234567890123456789012" // 32 chars
+const testSymmetricKey = "12345678901234567890123456789012"
 
 func newMaker(t *testing.T) *token.PasetoMaker {
 	t.Helper()
@@ -62,7 +62,7 @@ func TestService_Register_Success(t *testing.T) {
 			return wantUser, nil
 		})
 
-	got, err := svc.Register(context.Background(), auth.RegisterParams{
+	got, err := svc.Register(context.Background(), domain.RegisterParams{
 		Email:        "test@example.com",
 		Password:     "secret123",
 		BaseCurrency: "THB",
@@ -83,14 +83,13 @@ func TestService_Register_DefaultCurrency(t *testing.T) {
 	repo.EXPECT().
 		Create(gomock.Any(), gomock.AssignableToTypeOf(domain.CreateUserParams{})).
 		DoAndReturn(func(_ context.Context, p domain.CreateUserParams) (domain.User, error) {
-			assert.Equal(t, "THB", p.BaseCurrency) // default applied
+			assert.Equal(t, "THB", p.BaseCurrency)
 			return domain.User{BaseCurrency: "THB"}, nil
 		})
 
-	_, err := svc.Register(context.Background(), auth.RegisterParams{
+	_, err := svc.Register(context.Background(), domain.RegisterParams{
 		Email:    "a@b.com",
 		Password: "pass123",
-		// BaseCurrency omitted
 	})
 
 	require.NoError(t, err)

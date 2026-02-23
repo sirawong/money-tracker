@@ -35,6 +35,7 @@ type UpdateCategoryParams struct {
 	Color *string
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/category_repo.go -package=mock
 type CategoryRepository interface {
 	Create(ctx context.Context, params CreateCategoryParams) (Category, error)
 	GetByID(ctx context.Context, id uuid.UUID) (Category, error)

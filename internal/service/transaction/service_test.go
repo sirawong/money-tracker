@@ -45,8 +45,6 @@ func expectBookForbidden(bookRepo *mock.MockBookRepository, bookID uuid.UUID) {
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(domain.Book{ID: bookID, UserID: uuid.New()}, nil)
 }
 
-// ── List ──────────────────────────────────────────────────────────────────────
-
 func TestService_List_Success(t *testing.T) {
 	svc, txRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -70,8 +68,6 @@ func TestService_List_BookForbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
-
-// ── Get ───────────────────────────────────────────────────────────────────────
 
 func TestService_Get_Success(t *testing.T) {
 	svc, txRepo, bookRepo := setup(t)
@@ -110,8 +106,6 @@ func TestService_Get_Forbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrTransactionForbidden)
 }
 
-// ── CreateTransfer validations ────────────────────────────────────────────────
-
 func TestService_CreateTransfer_NilFromAccount(t *testing.T) {
 	svc, _, _ := setup(t)
 	toID := uuid.New()
@@ -119,7 +113,6 @@ func TestService_CreateTransfer_NilFromAccount(t *testing.T) {
 	_, err := svc.CreateTransfer(context.Background(), uuid.New(), domain.CreateTransactionParams{
 		BookID:      uuid.New(),
 		ToAccountID: &toID,
-		// FromAccountID nil
 	})
 
 	assert.Error(t, err)
@@ -132,7 +125,6 @@ func TestService_CreateTransfer_NilToAccount(t *testing.T) {
 	_, err := svc.CreateTransfer(context.Background(), uuid.New(), domain.CreateTransactionParams{
 		BookID:        uuid.New(),
 		FromAccountID: &fromID,
-		// ToAccountID nil
 	})
 
 	assert.Error(t, err)
@@ -167,8 +159,6 @@ func TestService_CreateTransfer_BookForbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
-
-// ── CreateIncome / Expense / Claim / Transfer / Refund — success paths ───────
 
 func TestService_CreateIncome_Success(t *testing.T) {
 	svc, txRepo, bookRepo := setup(t)
@@ -268,8 +258,6 @@ func TestService_CreateRefund_Success(t *testing.T) {
 	assert.Equal(t, domain.TransactionTypeRefund, got.Type)
 }
 
-// ── CreateIncome / Expense / Claim — book ownership gates ────────────────────
-
 func TestService_CreateIncome_BookForbidden(t *testing.T) {
 	svc, _, bookRepo := setup(t)
 	bookID := uuid.New()
@@ -306,14 +294,11 @@ func TestService_CreateClaim_BookForbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
 
-// ── CreateRefund validations ──────────────────────────────────────────────────
-
 func TestService_CreateRefund_NilParent(t *testing.T) {
 	svc, _, _ := setup(t)
 
 	_, err := svc.CreateRefund(context.Background(), uuid.New(), domain.CreateTransactionParams{
 		BookID: uuid.New(),
-		// ParentTransactionID nil
 	})
 
 	assert.ErrorIs(t, err, errs.ErrInvalidClaimRef)
@@ -339,7 +324,7 @@ func TestService_CreateRefund_ParentNotClaim(t *testing.T) {
 	bookID := uuid.New()
 	parent := fakeTx(bookID)
 	parent.ID = parentID
-	parent.Type = domain.TransactionTypeExpense // not a claim
+	parent.Type = domain.TransactionTypeExpense
 
 	txRepo.EXPECT().GetByID(gomock.Any(), parentID).Return(parent, nil)
 

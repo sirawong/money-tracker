@@ -46,8 +46,6 @@ func expectBookOwned(bookRepo *mock.MockBookRepository, bookID, userID uuid.UUID
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(fakeBook(userID, bookID), nil)
 }
 
-// ── Create ────────────────────────────────────────────────────────────────────
-
 func TestService_Create_Success(t *testing.T) {
 	svc, accRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -87,8 +85,6 @@ func TestService_Create_BookForbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
 
-// ── List ──────────────────────────────────────────────────────────────────────
-
 func TestService_List_Success(t *testing.T) {
 	svc, accRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -113,8 +109,6 @@ func TestService_List_BookForbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
-
-// ── Get ───────────────────────────────────────────────────────────────────────
 
 func TestService_Get_Success(t *testing.T) {
 	svc, accRepo, bookRepo := setup(t)
@@ -146,15 +140,12 @@ func TestService_Get_Forbidden(t *testing.T) {
 	acc := fakeAccount(bookID)
 
 	accRepo.EXPECT().GetByID(gomock.Any(), acc.ID).Return(acc, nil)
-	// book is owned by a different user
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(fakeBook(uuid.New(), bookID), nil)
 
 	_, err := svc.Get(context.Background(), uuid.New(), acc.ID)
 
 	assert.ErrorIs(t, err, errs.ErrAccountForbidden)
 }
-
-// ── Update ────────────────────────────────────────────────────────────────────
 
 func TestService_Update_Success(t *testing.T) {
 	svc, accRepo, bookRepo := setup(t)
@@ -197,8 +188,6 @@ func TestService_Update_Forbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrAccountForbidden)
 }
-
-// ── Delete ────────────────────────────────────────────────────────────────────
 
 func TestService_Delete_Success(t *testing.T) {
 	svc, accRepo, bookRepo := setup(t)

@@ -46,13 +46,10 @@ func expectBookForbidden(bookRepo *mock.MockBookRepository, bookID uuid.UUID) {
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(domain.Book{ID: bookID, UserID: uuid.New()}, nil)
 }
 
-// withConsumption always calls GetConsumption — helper to set that expectation.
 func expectConsumption(repo *mock.MockBudgetRepository, b domain.Budget, consumed decimal.Decimal) {
 	start, end := b.CurrentPeriodRange()
 	repo.EXPECT().GetConsumption(gomock.Any(), b.BookID, b.ID, start, end).Return(consumed, nil)
 }
-
-// ── Create ────────────────────────────────────────────────────────────────────
 
 func TestService_Create_Success(t *testing.T) {
 	svc, repo, bookRepo := setup(t)
@@ -82,8 +79,6 @@ func TestService_Create_BookForbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
 
-// ── List ──────────────────────────────────────────────────────────────────────
-
 func TestService_List_Success(t *testing.T) {
 	svc, repo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -107,11 +102,11 @@ func TestService_List_OverBudget(t *testing.T) {
 	svc, repo, bookRepo := setup(t)
 	userID := uuid.New()
 	bookID := uuid.New()
-	b := fakeBudget(bookID) // Amount = 5000
+	b := fakeBudget(bookID)
 
 	expectBookOwned(bookRepo, bookID, userID)
 	repo.EXPECT().ListByBook(gomock.Any(), bookID).Return([]domain.Budget{b}, nil)
-	expectConsumption(repo, b, decimal.NewFromInt(6000)) // consumed > amount
+	expectConsumption(repo, b, decimal.NewFromInt(6000))
 
 	got, err := svc.List(context.Background(), userID, bookID)
 
@@ -128,8 +123,6 @@ func TestService_List_BookForbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
-
-// ── Get ───────────────────────────────────────────────────────────────────────
 
 func TestService_Get_Success(t *testing.T) {
 	svc, repo, bookRepo := setup(t)
@@ -169,8 +162,6 @@ func TestService_Get_Forbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBudgetForbidden)
 }
 
-// ── Update ────────────────────────────────────────────────────────────────────
-
 func TestService_Update_Success(t *testing.T) {
 	svc, repo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -204,8 +195,6 @@ func TestService_Update_Forbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBudgetForbidden)
 }
 
-// ── Delete ────────────────────────────────────────────────────────────────────
-
 func TestService_Delete_Success(t *testing.T) {
 	svc, repo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -229,8 +218,6 @@ func TestService_Delete_Forbidden(t *testing.T) {
 
 	assert.ErrorIs(t, svc.Delete(context.Background(), uuid.New(), b.ID), errs.ErrBudgetForbidden)
 }
-
-// ── AddCategory / RemoveCategory ──────────────────────────────────────────────
 
 func TestService_AddCategory_Success(t *testing.T) {
 	svc, repo, bookRepo := setup(t)

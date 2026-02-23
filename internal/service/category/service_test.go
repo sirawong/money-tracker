@@ -34,7 +34,6 @@ func setupCategory(t *testing.T) (category.Service, *mock.MockCategoryRepository
 	return svc, catRepo, bookRepo
 }
 
-// helper: book owned by userID, GetByID returns it
 func expectBookOwned(bookRepo *mock.MockBookRepository, bookID, userID uuid.UUID) {
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(domain.Book{
 		ID:     bookID,
@@ -70,7 +69,7 @@ func TestService_Create_BookForbidden(t *testing.T) {
 	bookID := uuid.New()
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(domain.Book{
 		ID:     bookID,
-		UserID: uuid.New(), // different owner
+		UserID: uuid.New(),
 	}, nil)
 
 	_, err := svc.Create(context.Background(), uuid.New(), domain.CreateCategoryParams{
@@ -134,7 +133,6 @@ func TestService_Get_CategoryWrongBook(t *testing.T) {
 	bookID := uuid.New()
 	otherBookID := uuid.New()
 
-	// category belongs to a different book
 	cat := newCat(otherBookID)
 
 	expectBookOwned(bookRepo, bookID, userID)
@@ -188,7 +186,7 @@ func TestService_Update_CategoryWrongBook(t *testing.T) {
 	userID := uuid.New()
 	bookID := uuid.New()
 	otherBookID := uuid.New()
-	cat := newCat(otherBookID) // belongs to a different book
+	cat := newCat(otherBookID)
 
 	expectBookOwned(bookRepo, bookID, userID)
 	catRepo.EXPECT().GetByID(gomock.Any(), cat.ID).Return(cat, nil)
@@ -204,7 +202,7 @@ func TestService_Delete_CategoryWrongBook(t *testing.T) {
 	userID := uuid.New()
 	bookID := uuid.New()
 	otherBookID := uuid.New()
-	cat := newCat(otherBookID) // belongs to a different book
+	cat := newCat(otherBookID)
 
 	expectBookOwned(bookRepo, bookID, userID)
 	catRepo.EXPECT().GetByID(gomock.Any(), cat.ID).Return(cat, nil)
@@ -220,7 +218,7 @@ func TestService_Delete_BookForbidden(t *testing.T) {
 	bookID := uuid.New()
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(domain.Book{
 		ID:     bookID,
-		UserID: uuid.New(), // different owner
+		UserID: uuid.New(),
 	}, nil)
 
 	err := svc.Delete(context.Background(), uuid.New(), bookID, uuid.New())

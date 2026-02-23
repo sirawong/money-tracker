@@ -43,7 +43,7 @@ func TestAuthHandler_Register_Success(t *testing.T) {
 	}
 
 	svc.EXPECT().
-		Register(gomock.Any(), authsvc.RegisterParams{
+		Register(gomock.Any(), domain.RegisterParams{
 			Email:        "user@example.com",
 			Password:     "pass1234",
 			BaseCurrency: "THB",
@@ -119,7 +119,7 @@ func TestAuthHandler_Login_Success(t *testing.T) {
 
 	svc.EXPECT().
 		Login(gomock.Any(), "user@example.com", "pass1234").
-		Return(authsvc.LoginResult{AccessToken: "tok.en.here", User: user}, nil)
+		Return(domain.LoginResult{AccessToken: "tok.en.here", User: user}, nil)
 
 	w := doRequest(r, http.MethodPost, "/auth/login", `{
 		"email": "user@example.com",
@@ -143,7 +143,7 @@ func TestAuthHandler_Login_InvalidCredentials(t *testing.T) {
 
 	svc.EXPECT().
 		Login(gomock.Any(), "user@example.com", "wrongpass").
-		Return(authsvc.LoginResult{}, errs.ErrInvalidCredentials)
+		Return(domain.LoginResult{}, errs.ErrInvalidCredentials)
 
 	w := doRequest(r, http.MethodPost, "/auth/login", `{
 		"email": "user@example.com",

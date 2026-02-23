@@ -8,7 +8,7 @@ DB_URL_DOCKER=$(subst localhost,db,$(DB_SOURCE))
 
 .PHONY: run build migrate-up migrate-down sqlc createdb dropdb \
         docker-build docker-up docker-down docker-db \
-        wire wire-install generate \
+        wire wire-install mock mock-install generate \
         test test-cover test-service
 
 run:
@@ -45,20 +45,26 @@ wire:
 	@test -f scripts/gen_wire.sh || (echo "Error: Script not found"; exit 1)
 	bash scripts/gen_wire.sh
 
-generate: wire sqlc
+mock-install:
+	go install go.uber.org/mock/mockgen@latest
+
+mock:
+	go generate ./internal/domain/... ./internal/service/...
+
+generate: wire sqlc mock
 
 tidy:
 	go mod tidy
 
 # Testing ---------------------------------------------------------------------
 test:
-	go test ./... -count=1
+	go test -race ./... -count=1
 
 test-cover:
-	go test ./... -count=1 -coverprofile=coverage.out && go tool cover -func=coverage.out
+	go test -race ./... -count=1 -coverprofile=coverage.out && go tool cover -func=coverage.out
 
 test-service:
-	go test ./internal/service/... -count=1 -coverprofile=coverage.out && go tool cover -func=coverage.out
+	go test -race ./internal/service/... -count=1 -coverprofile=coverage.out && go tool cover -func=coverage.out
 
 # Docker -----------------------------------------------------------------------
 docker-build:

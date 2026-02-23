@@ -58,6 +58,7 @@ type UpdateSavingGoalParams struct {
 	Deadline     *time.Time
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/saving_goal_repo.go -package=mock
 type SavingGoalRepository interface {
 	Create(ctx context.Context, params CreateSavingGoalParams) (SavingGoal, error)
 	GetByID(ctx context.Context, id uuid.UUID) (SavingGoal, error)

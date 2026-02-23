@@ -54,6 +54,7 @@ type UpdateAccountParams struct {
 	IncludeBillingDate bool
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/account_repo.go -package=mock
 type AccountRepository interface {
 	Create(ctx context.Context, params CreateAccountParams) (Account, error)
 	GetByID(ctx context.Context, id uuid.UUID) (Account, error)

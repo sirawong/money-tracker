@@ -53,6 +53,7 @@ type CreateInstallmentParams struct {
 	StartDate    time.Time
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/installment_repo.go -package=mock
 type InstallmentRepository interface {
 	Create(ctx context.Context, params CreateInstallmentParams) (InstallmentPlan, error)
 	GetByID(ctx context.Context, id uuid.UUID) (InstallmentPlan, error)

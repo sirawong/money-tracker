@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/auth"
@@ -25,7 +26,7 @@ func (h *AuthHandler) Register(ctx *gin.Context) {
 		return
 	}
 
-	user, err := h.uc.Register(ctx, auth.RegisterParams{
+	user, err := h.uc.Register(ctx, domain.RegisterParams{
 		Email:        req.Email,
 		Password:     req.Password,
 		BaseCurrency: req.BaseCurrency,

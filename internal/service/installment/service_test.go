@@ -51,8 +51,6 @@ func expectBookForbidden(bookRepo *mock.MockBookRepository, bookID uuid.UUID) {
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(domain.Book{ID: bookID, UserID: uuid.New()}, nil)
 }
 
-// ── Create ────────────────────────────────────────────────────────────────────
-
 func TestService_Create_Success(t *testing.T) {
 	svc, installRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -79,8 +77,6 @@ func TestService_Create_BookForbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
 
-// ── List ──────────────────────────────────────────────────────────────────────
-
 func TestService_List_Success(t *testing.T) {
 	svc, installRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -95,8 +91,6 @@ func TestService_List_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, got, 1)
 }
-
-// ── Get ───────────────────────────────────────────────────────────────────────
 
 func TestService_Get_Success(t *testing.T) {
 	svc, installRepo, bookRepo := setup(t)
@@ -134,8 +128,6 @@ func TestService_Get_Forbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrInstallmentForbidden)
 }
-
-// ── Pay ───────────────────────────────────────────────────────────────────────
 
 func TestService_Pay_Success(t *testing.T) {
 	svc, installRepo, bookRepo := setup(t)
@@ -197,7 +189,7 @@ func TestService_Pay_AlreadyPaid(t *testing.T) {
 	userID := uuid.New()
 	bookID := uuid.New()
 	plan := fakePlan(bookID)
-	plan.CurrentPeriod = plan.TotalPeriods // all periods paid
+	plan.CurrentPeriod = plan.TotalPeriods
 
 	installRepo.EXPECT().GetByID(gomock.Any(), plan.ID).Return(plan, nil)
 	expectBookOwned(bookRepo, bookID, userID)
@@ -206,8 +198,6 @@ func TestService_Pay_AlreadyPaid(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrInstallmentAlreadyPaid)
 }
-
-// ── Cancel ────────────────────────────────────────────────────────────────────
 
 func TestService_Cancel_Success(t *testing.T) {
 	svc, installRepo, bookRepo := setup(t)

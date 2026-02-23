@@ -21,6 +21,18 @@ type CreateUserParams struct {
 	BaseCurrency   string
 }
 
+type RegisterParams struct {
+	Email        string
+	Password     string
+	BaseCurrency string
+}
+
+type LoginResult struct {
+	AccessToken string
+	User        User
+}
+
+//go:generate mockgen -source=$GOFILE -destination=mock/user_repo.go -package=mock
 type UserRepository interface {
 	Create(ctx context.Context, params CreateUserParams) (User, error)
 	GetByEmail(ctx context.Context, email string) (User, error)

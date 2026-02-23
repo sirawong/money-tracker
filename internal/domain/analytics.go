@@ -57,6 +57,7 @@ type ClaimExposure struct {
 	Outstanding decimal.Decimal
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/analytics_repo.go -package=mock
 type AnalyticsRepository interface {
 	GetCashFlowMonthly(ctx context.Context, bookID uuid.UUID, from, to time.Time) ([]CashFlowPeriod, error)
 	GetCashFlowYearly(ctx context.Context, bookID uuid.UUID, from, to time.Time) ([]CashFlowPeriod, error)

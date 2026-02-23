@@ -64,6 +64,7 @@ type UpdateBudgetParams struct {
 	StartDate time.Time
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/budget_repo.go -package=mock
 type BudgetRepository interface {
 	Create(ctx context.Context, params CreateBudgetParams) (Budget, error)
 	GetByID(ctx context.Context, id uuid.UUID) (Budget, error)

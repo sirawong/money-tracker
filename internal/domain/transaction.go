@@ -46,10 +46,9 @@ type CreateTransactionParams struct {
 	ParentTransactionID *uuid.UUID
 }
 
+//go:generate mockgen -source=$GOFILE -destination=mock/transaction_repo.go -package=mock
 type TransactionRepository interface {
 	GetByID(ctx context.Context, id uuid.UUID) (Transaction, error)
 	ListByBook(ctx context.Context, bookID uuid.UUID) ([]Transaction, error)
-	// CreateAtomic creates a transaction record and atomically updates account balances.
-	// FromAccountID (if set) is debited; ToAccountID (if set) is credited.
 	CreateAtomic(ctx context.Context, params CreateTransactionParams) (Transaction, error)
 }

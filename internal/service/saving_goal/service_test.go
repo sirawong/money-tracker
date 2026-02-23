@@ -45,8 +45,6 @@ func expectBookForbidden(bookRepo *mock.MockBookRepository, bookID uuid.UUID) {
 	bookRepo.EXPECT().GetByID(gomock.Any(), bookID).Return(domain.Book{ID: bookID, UserID: uuid.New()}, nil)
 }
 
-// ── Create ────────────────────────────────────────────────────────────────────
-
 func TestService_Create_Success(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -73,8 +71,6 @@ func TestService_Create_BookForbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
 
-// ── List ──────────────────────────────────────────────────────────────────────
-
 func TestService_List_Success(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -98,8 +94,6 @@ func TestService_List_BookForbidden(t *testing.T) {
 
 	assert.ErrorIs(t, err, errs.ErrBookForbidden)
 }
-
-// ── Get ───────────────────────────────────────────────────────────────────────
 
 func TestService_Get_Success(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
@@ -138,8 +132,6 @@ func TestService_Get_Forbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrSavingGoalForbidden)
 }
 
-// ── Update ────────────────────────────────────────────────────────────────────
-
 func TestService_Update_Success(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -172,8 +164,6 @@ func TestService_Update_Forbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrSavingGoalForbidden)
 }
 
-// ── Delete ────────────────────────────────────────────────────────────────────
-
 func TestService_Delete_Success(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
 	userID := uuid.New()
@@ -197,8 +187,6 @@ func TestService_Delete_Forbidden(t *testing.T) {
 
 	assert.ErrorIs(t, svc.Delete(context.Background(), uuid.New(), goal.ID), errs.ErrSavingGoalForbidden)
 }
-
-// ── Deposit ───────────────────────────────────────────────────────────────────
 
 func TestService_Deposit_Success(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
@@ -232,13 +220,11 @@ func TestService_Deposit_Forbidden(t *testing.T) {
 	assert.ErrorIs(t, err, errs.ErrSavingGoalForbidden)
 }
 
-// ── Withdraw ──────────────────────────────────────────────────────────────────
-
 func TestService_Withdraw_Success(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
 	userID := uuid.New()
 	bookID := uuid.New()
-	goal := fakeGoal(bookID) // CurrentAmount = 3000
+	goal := fakeGoal(bookID)
 	amount := decimal.NewFromInt(1000)
 	withdrawn := goal
 	withdrawn.CurrentAmount = goal.CurrentAmount.Sub(amount)
@@ -257,7 +243,7 @@ func TestService_Withdraw_ExceedsBalance(t *testing.T) {
 	svc, goalRepo, bookRepo := setup(t)
 	userID := uuid.New()
 	bookID := uuid.New()
-	goal := fakeGoal(bookID) // CurrentAmount = 3000
+	goal := fakeGoal(bookID)
 
 	goalRepo.EXPECT().GetByID(gomock.Any(), goal.ID).Return(goal, nil)
 	expectBookOwned(bookRepo, bookID, userID)
