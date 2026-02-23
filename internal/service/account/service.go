@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/errs"
 )
 
 type Service interface {
@@ -45,7 +46,7 @@ func (s *service) Get(ctx context.Context, userID, accountID uuid.UUID) (domain.
 		return domain.Account{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, account.BookID); err != nil {
-		return domain.Account{}, domain.ErrAccountForbidden
+		return domain.Account{}, errs.ErrAccountForbidden
 	}
 	return account, nil
 }
@@ -56,7 +57,7 @@ func (s *service) Update(ctx context.Context, userID uuid.UUID, params domain.Up
 		return domain.Account{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, account.BookID); err != nil {
-		return domain.Account{}, domain.ErrAccountForbidden
+		return domain.Account{}, errs.ErrAccountForbidden
 	}
 	return s.repo.Update(ctx, params)
 }
@@ -67,7 +68,7 @@ func (s *service) Delete(ctx context.Context, userID, accountID uuid.UUID) error
 		return err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, account.BookID); err != nil {
-		return domain.ErrAccountForbidden
+		return errs.ErrAccountForbidden
 	}
 	return s.repo.Delete(ctx, accountID)
 }
@@ -75,10 +76,10 @@ func (s *service) Delete(ctx context.Context, userID, accountID uuid.UUID) error
 func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
-		return domain.ErrBookNotFound
+		return errs.ErrBookNotFound
 	}
 	if book.UserID != userID {
-		return domain.ErrBookForbidden
+		return errs.ErrBookForbidden
 	}
 	return nil
 }

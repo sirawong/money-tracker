@@ -8,6 +8,7 @@ import (
 
 	"github.com/siraphopw/money-tracker/internal/config"
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/errs"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
 
@@ -58,14 +59,14 @@ func (u *service) Register(ctx context.Context, params RegisterParams) (domain.U
 func (u *service) Login(ctx context.Context, email, password string) (LoginResult, error) {
 	user, err := u.userRepo.GetByEmail(ctx, email)
 	if err != nil {
-		if errors.Is(err, domain.ErrUserNotFound) {
-			return LoginResult{}, domain.ErrInvalidCredentials
+		if errors.Is(err, errs.ErrUserNotFound) {
+			return LoginResult{}, errs.ErrInvalidCredentials
 		}
 		return LoginResult{}, err
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(password)); err != nil {
-		return LoginResult{}, domain.ErrInvalidCredentials
+		return LoginResult{}, errs.ErrInvalidCredentials
 	}
 
 	accessToken, _, err := u.maker.CreateToken(user.ID, u.cfg.AccessTokenDuration)

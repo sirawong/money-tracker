@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +9,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/book"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -36,24 +36,24 @@ func (h *BookHandler) Create(ctx *gin.Context) {
 		Color: req.Color,
 	})
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, dto.ToBookResponse(b))
+	response.HandleCreatedResponse(ctx, dto.ToBookResponse(b), nil)
 }
 
 func (h *BookHandler) List(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	books, err := h.uc.List(ctx, userID)
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]dto.BookResponse, len(books))
 	for i, b := range books {
 		resp[i] = dto.ToBookResponse(b)
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *BookHandler) Get(ctx *gin.Context) {
@@ -65,10 +65,10 @@ func (h *BookHandler) Get(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	b, err := h.uc.Get(ctx, userID, bookID)
 	if err != nil {
-		respondBookError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToBookResponse(b))
+	response.HandleResponse(ctx, dto.ToBookResponse(b), nil)
 }
 
 func (h *BookHandler) Update(ctx *gin.Context) {
@@ -90,10 +90,10 @@ func (h *BookHandler) Update(ctx *gin.Context) {
 		Color: req.Color,
 	})
 	if err != nil {
-		respondBookError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToBookResponse(b))
+	response.HandleResponse(ctx, dto.ToBookResponse(b), nil)
 }
 
 func (h *BookHandler) Delete(ctx *gin.Context) {
@@ -104,19 +104,8 @@ func (h *BookHandler) Delete(ctx *gin.Context) {
 	}
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	if err := h.uc.Delete(ctx, userID, bookID); err != nil {
-		respondBookError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.Status(http.StatusNoContent)
-}
-
-func respondBookError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrBookNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
+	response.HandleResponse(ctx, nil, nil)
 }

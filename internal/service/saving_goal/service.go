@@ -7,6 +7,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/errs"
 )
 
 type Service interface {
@@ -48,7 +49,7 @@ func (s *service) Get(ctx context.Context, userID, goalID uuid.UUID) (domain.Sav
 		return domain.SavingGoal{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, goal.BookID); err != nil {
-		return domain.SavingGoal{}, domain.ErrSavingGoalForbidden
+		return domain.SavingGoal{}, errs.ErrSavingGoalForbidden
 	}
 	return goal, nil
 }
@@ -59,7 +60,7 @@ func (s *service) Update(ctx context.Context, userID uuid.UUID, params domain.Up
 		return domain.SavingGoal{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, goal.BookID); err != nil {
-		return domain.SavingGoal{}, domain.ErrSavingGoalForbidden
+		return domain.SavingGoal{}, errs.ErrSavingGoalForbidden
 	}
 	return s.repo.Update(ctx, params)
 }
@@ -70,7 +71,7 @@ func (s *service) Delete(ctx context.Context, userID, goalID uuid.UUID) error {
 		return err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, goal.BookID); err != nil {
-		return domain.ErrSavingGoalForbidden
+		return errs.ErrSavingGoalForbidden
 	}
 	return s.repo.Delete(ctx, goalID)
 }
@@ -81,7 +82,7 @@ func (s *service) Deposit(ctx context.Context, userID, goalID uuid.UUID, amount 
 		return domain.SavingGoal{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, goal.BookID); err != nil {
-		return domain.SavingGoal{}, domain.ErrSavingGoalForbidden
+		return domain.SavingGoal{}, errs.ErrSavingGoalForbidden
 	}
 	return s.repo.Adjust(ctx, goalID, amount)
 }
@@ -92,10 +93,10 @@ func (s *service) Withdraw(ctx context.Context, userID, goalID uuid.UUID, amount
 		return domain.SavingGoal{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, goal.BookID); err != nil {
-		return domain.SavingGoal{}, domain.ErrSavingGoalForbidden
+		return domain.SavingGoal{}, errs.ErrSavingGoalForbidden
 	}
 	if goal.CurrentAmount.LessThan(amount) {
-		return domain.SavingGoal{}, domain.ErrWithdrawExceedsBalance
+		return domain.SavingGoal{}, errs.ErrWithdrawExceedsBalance
 	}
 	return s.repo.Adjust(ctx, goalID, amount.Neg())
 }
@@ -103,10 +104,10 @@ func (s *service) Withdraw(ctx context.Context, userID, goalID uuid.UUID, amount
 func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
-		return domain.ErrBookNotFound
+		return errs.ErrBookNotFound
 	}
 	if book.UserID != userID {
-		return domain.ErrBookForbidden
+		return errs.ErrBookForbidden
 	}
 	return nil
 }

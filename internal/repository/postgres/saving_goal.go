@@ -9,7 +9,8 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
 type savingGoalRepo struct {
@@ -37,7 +38,7 @@ func (r *savingGoalRepo) Create(ctx context.Context, params domain.CreateSavingG
 func (r *savingGoalRepo) GetByID(ctx context.Context, id uuid.UUID) (domain.SavingGoal, error) {
 	row, err := r.q.GetSavingGoal(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.SavingGoal{}, domain.ErrSavingGoalNotFound
+		return domain.SavingGoal{}, errs.ErrSavingGoalNotFound
 	}
 	return toSavingGoal(row), nil
 }

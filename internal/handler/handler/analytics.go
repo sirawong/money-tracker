@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -9,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	analytics "github.com/siraphopw/money-tracker/internal/service/analytics"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -38,7 +37,7 @@ func (h *AnalyticsHandler) CashFlow(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	data, err := h.svc.GetCashFlow(ctx, userID, bookID, period, from, to)
 	if err != nil {
-		respondAnalyticsError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]gin.H, len(data))
@@ -50,7 +49,7 @@ func (h *AnalyticsHandler) CashFlow(ctx *gin.Context) {
 			"net_flow": p.NetFlow.String(),
 		}
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *AnalyticsHandler) SpendingBreakdown(ctx *gin.Context) {
@@ -67,7 +66,7 @@ func (h *AnalyticsHandler) SpendingBreakdown(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	items, err := h.svc.GetSpendingBreakdown(ctx, userID, bookID, from, to)
 	if err != nil {
-		respondAnalyticsError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]gin.H, len(items))
@@ -83,7 +82,7 @@ func (h *AnalyticsHandler) SpendingBreakdown(ctx *gin.Context) {
 		}
 		resp[i] = entry
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *AnalyticsHandler) NetWorth(ctx *gin.Context) {
@@ -95,14 +94,14 @@ func (h *AnalyticsHandler) NetWorth(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	nw, err := h.svc.GetNetWorth(ctx, userID, bookID)
 	if err != nil {
-		respondAnalyticsError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, gin.H{
+	response.HandleResponse(ctx, gin.H{
 		"assets":      nw.Assets.String(),
 		"liabilities": nw.Liabilities.String(),
 		"total":       nw.Total.String(),
-	})
+	}, nil)
 }
 
 func (h *AnalyticsHandler) CreditCards(ctx *gin.Context) {
@@ -114,7 +113,7 @@ func (h *AnalyticsHandler) CreditCards(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	cards, err := h.svc.GetCreditCardSummary(ctx, userID, bookID)
 	if err != nil {
-		respondAnalyticsError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]gin.H, len(cards))
@@ -135,7 +134,7 @@ func (h *AnalyticsHandler) CreditCards(ctx *gin.Context) {
 		}
 		resp[i] = entry
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *AnalyticsHandler) SavingGoalVelocity(ctx *gin.Context) {
@@ -147,7 +146,7 @@ func (h *AnalyticsHandler) SavingGoalVelocity(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	goals, err := h.svc.GetSavingGoalVelocity(ctx, userID, bookID)
 	if err != nil {
-		respondAnalyticsError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]gin.H, len(goals))
@@ -165,7 +164,7 @@ func (h *AnalyticsHandler) SavingGoalVelocity(ctx *gin.Context) {
 		}
 		resp[i] = entry
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *AnalyticsHandler) ClaimExposure(ctx *gin.Context) {
@@ -177,14 +176,14 @@ func (h *AnalyticsHandler) ClaimExposure(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	exposure, err := h.svc.GetClaimExposure(ctx, userID, bookID)
 	if err != nil {
-		respondAnalyticsError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, gin.H{
+	response.HandleResponse(ctx, gin.H{
 		"receivables": exposure.Receivables.String(),
 		"recovered":   exposure.Recovered.String(),
 		"outstanding": exposure.Outstanding.String(),
-	})
+	}, nil)
 }
 
 func parseDateRange(ctx *gin.Context) (time.Time, time.Time, error) {
@@ -205,15 +204,4 @@ func parseDateRange(ctx *gin.Context) (time.Time, time.Time, error) {
 		return time.Time{}, time.Time{}, fmt.Errorf("invalid to date, use YYYY-MM-DD")
 	}
 	return from, to, nil
-}
-
-func respondAnalyticsError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrBookNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
 }

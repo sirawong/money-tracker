@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/errs"
 )
 
 type Service interface {
@@ -31,7 +32,7 @@ func (u *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.U
 		return err
 	}
 	if book.UserID != userID {
-		return domain.ErrBookForbidden
+		return errs.ErrBookForbidden
 	}
 	return nil
 }
@@ -59,7 +60,7 @@ func (u *service) Get(ctx context.Context, userID, bookID, categoryID uuid.UUID)
 		return domain.Category{}, err
 	}
 	if cat.BookID != bookID {
-		return domain.Category{}, domain.ErrCategoryForbidden
+		return domain.Category{}, errs.ErrCategoryForbidden
 	}
 	return cat, nil
 }
@@ -73,7 +74,7 @@ func (u *service) Update(ctx context.Context, userID, bookID uuid.UUID, params d
 		return domain.Category{}, err
 	}
 	if cat.BookID != bookID {
-		return domain.Category{}, domain.ErrCategoryForbidden
+		return domain.Category{}, errs.ErrCategoryForbidden
 	}
 	return u.catRepo.Update(ctx, params)
 }
@@ -87,7 +88,7 @@ func (u *service) Delete(ctx context.Context, userID, bookID, categoryID uuid.UU
 		return err
 	}
 	if cat.BookID != bookID {
-		return domain.ErrCategoryForbidden
+		return errs.ErrCategoryForbidden
 	}
 	return u.catRepo.Delete(ctx, categoryID)
 }

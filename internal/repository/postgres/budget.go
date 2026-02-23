@@ -9,7 +9,8 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
 type budgetRepo struct {
@@ -48,7 +49,7 @@ func (r *budgetRepo) Create(ctx context.Context, params domain.CreateBudgetParam
 func (r *budgetRepo) GetByID(ctx context.Context, id uuid.UUID) (domain.Budget, error) {
 	row, err := r.q.GetBudget(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.Budget{}, domain.ErrBudgetNotFound
+		return domain.Budget{}, errs.ErrBudgetNotFound
 	}
 	budget := toBudget(row)
 	budget.CategoryIDs, err = r.fetchCategoryIDs(ctx, id)

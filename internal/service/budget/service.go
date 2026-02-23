@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/errs"
 )
 
 type Service interface {
@@ -63,7 +64,7 @@ func (s *service) Get(ctx context.Context, userID, budgetID uuid.UUID) (domain.B
 		return domain.BudgetConsumption{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, b.BookID); err != nil {
-		return domain.BudgetConsumption{}, domain.ErrBudgetForbidden
+		return domain.BudgetConsumption{}, errs.ErrBudgetForbidden
 	}
 	return s.withConsumption(ctx, b)
 }
@@ -74,7 +75,7 @@ func (s *service) Update(ctx context.Context, userID uuid.UUID, params domain.Up
 		return domain.BudgetConsumption{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, b.BookID); err != nil {
-		return domain.BudgetConsumption{}, domain.ErrBudgetForbidden
+		return domain.BudgetConsumption{}, errs.ErrBudgetForbidden
 	}
 	updated, err := s.repo.Update(ctx, params)
 	if err != nil {
@@ -89,7 +90,7 @@ func (s *service) Delete(ctx context.Context, userID, budgetID uuid.UUID) error 
 		return err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, b.BookID); err != nil {
-		return domain.ErrBudgetForbidden
+		return errs.ErrBudgetForbidden
 	}
 	return s.repo.Delete(ctx, budgetID)
 }
@@ -100,7 +101,7 @@ func (s *service) AddCategory(ctx context.Context, userID, budgetID, categoryID 
 		return err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, b.BookID); err != nil {
-		return domain.ErrBudgetForbidden
+		return errs.ErrBudgetForbidden
 	}
 	return s.repo.AddCategory(ctx, budgetID, categoryID)
 }
@@ -111,7 +112,7 @@ func (s *service) RemoveCategory(ctx context.Context, userID, budgetID, category
 		return err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, b.BookID); err != nil {
-		return domain.ErrBudgetForbidden
+		return errs.ErrBudgetForbidden
 	}
 	return s.repo.RemoveCategory(ctx, budgetID, categoryID)
 }
@@ -134,10 +135,10 @@ func (s *service) withConsumption(ctx context.Context, b domain.Budget) (domain.
 func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
-		return domain.ErrBookNotFound
+		return errs.ErrBookNotFound
 	}
 	if book.UserID != userID {
-		return domain.ErrBookForbidden
+		return errs.ErrBookForbidden
 	}
 	return nil
 }

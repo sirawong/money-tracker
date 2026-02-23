@@ -1,5 +1,6 @@
 .idea
 *.md
 !README.md
-app.env
+*.env
+!example.md
 bin/

@@ -2,15 +2,11 @@ package domain
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
-
-var ErrBudgetNotFound = errors.New("budget not found")
-var ErrBudgetForbidden = errors.New("access to budget forbidden")
 
 type BudgetPeriod string
 

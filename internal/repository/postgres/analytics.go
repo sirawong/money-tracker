@@ -9,7 +9,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
 type analyticsRepo struct {

@@ -8,7 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 
 	"github.com/google/uuid"
 )
@@ -33,7 +34,7 @@ func (r *userRepo) Create(ctx context.Context, params domain.CreateUserParams) (
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return domain.User{}, domain.ErrDuplicateEmail
+			return domain.User{}, errs.ErrDuplicateEmail
 		}
 		return domain.User{}, err
 	}
@@ -43,7 +44,7 @@ func (r *userRepo) Create(ctx context.Context, params domain.CreateUserParams) (
 func (r *userRepo) GetByEmail(ctx context.Context, email string) (domain.User, error) {
 	row, err := r.q.GetUserByEmail(ctx, email)
 	if err != nil {
-		return domain.User{}, domain.ErrUserNotFound
+		return domain.User{}, errs.ErrUserNotFound
 	}
 	return toUser(row), nil
 }
@@ -51,7 +52,7 @@ func (r *userRepo) GetByEmail(ctx context.Context, email string) (domain.User, e
 func (r *userRepo) GetByID(ctx context.Context, id uuid.UUID) (domain.User, error) {
 	row, err := r.q.GetUserByID(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.User{}, domain.ErrUserNotFound
+		return domain.User{}, errs.ErrUserNotFound
 	}
 	return toUser(row), nil
 }

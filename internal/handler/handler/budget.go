@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/budget"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -54,10 +54,10 @@ func (h *BudgetHandler) Create(ctx *gin.Context) {
 		CategoryIDs: catIDs,
 	})
 	if err != nil {
-		respondBudgetError(ctx, err)
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, dto.ToBudgetResponse(bc))
+	response.HandleCreatedResponse(ctx, dto.ToBudgetResponse(bc), nil)
 }
 
 func (h *BudgetHandler) List(ctx *gin.Context) {
@@ -69,14 +69,14 @@ func (h *BudgetHandler) List(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	bcs, err := h.svc.List(ctx, userID, bookID)
 	if err != nil {
-		respondBudgetError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]dto.BudgetResponse, len(bcs))
 	for i, bc := range bcs {
 		resp[i] = dto.ToBudgetResponse(bc)
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *BudgetHandler) Get(ctx *gin.Context) {
@@ -88,10 +88,10 @@ func (h *BudgetHandler) Get(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	bc, err := h.svc.Get(ctx, userID, budgetID)
 	if err != nil {
-		respondBudgetError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToBudgetResponse(bc))
+	response.HandleResponse(ctx, dto.ToBudgetResponse(bc), nil)
 }
 
 func (h *BudgetHandler) Update(ctx *gin.Context) {
@@ -119,10 +119,10 @@ func (h *BudgetHandler) Update(ctx *gin.Context) {
 		StartDate: startDate,
 	})
 	if err != nil {
-		respondBudgetError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToBudgetResponse(bc))
+	response.HandleResponse(ctx, dto.ToBudgetResponse(bc), nil)
 }
 
 func (h *BudgetHandler) Delete(ctx *gin.Context) {
@@ -133,10 +133,10 @@ func (h *BudgetHandler) Delete(ctx *gin.Context) {
 	}
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	if err := h.svc.Delete(ctx, userID, budgetID); err != nil {
-		respondBudgetError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.Status(http.StatusNoContent)
+	response.HandleResponse(ctx, nil, nil)
 }
 
 func (h *BudgetHandler) AddCategory(ctx *gin.Context) {
@@ -153,10 +153,10 @@ func (h *BudgetHandler) AddCategory(ctx *gin.Context) {
 	catID, _ := uuid.Parse(req.CategoryID)
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	if err := h.svc.AddCategory(ctx, userID, budgetID, catID); err != nil {
-		respondBudgetError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.Status(http.StatusNoContent)
+	response.HandleResponse(ctx, nil, nil)
 }
 
 func (h *BudgetHandler) RemoveCategory(ctx *gin.Context) {
@@ -172,10 +172,10 @@ func (h *BudgetHandler) RemoveCategory(ctx *gin.Context) {
 	}
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	if err := h.svc.RemoveCategory(ctx, userID, budgetID, catID); err != nil {
-		respondBudgetError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.Status(http.StatusNoContent)
+	response.HandleResponse(ctx, nil, nil)
 }
 
 func parseUUIDs(ss []string) ([]uuid.UUID, error) {
@@ -188,19 +188,4 @@ func parseUUIDs(ss []string) ([]uuid.UUID, error) {
 		ids[i] = id
 	}
 	return ids, nil
-}
-
-func respondBudgetError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrBudgetNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBudgetForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
 }

@@ -2,15 +2,10 @@ package domain
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 )
-
-var ErrDuplicateEmail = errors.New("email already registered")
-var ErrUserNotFound = errors.New("user not found")
-var ErrInvalidCredentials = errors.New("invalid email or password")
 
 type User struct {
 	ID             uuid.UUID

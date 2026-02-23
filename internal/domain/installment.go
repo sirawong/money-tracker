@@ -2,17 +2,11 @@ package domain
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
-
-var ErrInstallmentNotFound = errors.New("installment plan not found")
-var ErrInstallmentForbidden = errors.New("access to installment plan forbidden")
-var ErrInstallmentNotActive = errors.New("installment plan is not active")
-var ErrInstallmentAlreadyPaid = errors.New("all periods have been paid")
 
 type InstallmentStatus string
 

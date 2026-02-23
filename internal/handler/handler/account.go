@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +9,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/account"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -50,10 +50,10 @@ func (h *AccountHandler) Create(ctx *gin.Context) {
 		IncludeBillingDate: req.IncludeBillingDate,
 	})
 	if err != nil {
-		respondAccountError(ctx, err)
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, dto.ToAccountResponse(a))
+	response.HandleCreatedResponse(ctx, dto.ToAccountResponse(a), nil)
 }
 
 func (h *AccountHandler) List(ctx *gin.Context) {
@@ -65,14 +65,14 @@ func (h *AccountHandler) List(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	accounts, err := h.svc.List(ctx, userID, bookID)
 	if err != nil {
-		respondAccountError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]dto.AccountResponse, len(accounts))
 	for i, a := range accounts {
 		resp[i] = dto.ToAccountResponse(a)
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *AccountHandler) Get(ctx *gin.Context) {
@@ -84,10 +84,10 @@ func (h *AccountHandler) Get(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	a, err := h.svc.Get(ctx, userID, accountID)
 	if err != nil {
-		respondAccountError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToAccountResponse(a))
+	response.HandleResponse(ctx, dto.ToAccountResponse(a), nil)
 }
 
 func (h *AccountHandler) Update(ctx *gin.Context) {
@@ -117,10 +117,10 @@ func (h *AccountHandler) Update(ctx *gin.Context) {
 		IncludeBillingDate: req.IncludeBillingDate,
 	})
 	if err != nil {
-		respondAccountError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToAccountResponse(a))
+	response.HandleResponse(ctx, dto.ToAccountResponse(a), nil)
 }
 
 func (h *AccountHandler) Delete(ctx *gin.Context) {
@@ -131,23 +131,8 @@ func (h *AccountHandler) Delete(ctx *gin.Context) {
 	}
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	if err := h.svc.Delete(ctx, userID, accountID); err != nil {
-		respondAccountError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.Status(http.StatusNoContent)
-}
-
-func respondAccountError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrAccountNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrAccountForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
+	response.HandleResponse(ctx, nil, nil)
 }

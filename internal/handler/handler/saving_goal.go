@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	savinggoal "github.com/siraphopw/money-tracker/internal/service/saving_goal"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -48,10 +48,10 @@ func (h *SavingGoalHandler) Create(ctx *gin.Context) {
 		Deadline:      deadline,
 	})
 	if err != nil {
-		respondSavingGoalError(ctx, err)
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, dto.ToSavingGoalResponse(goal))
+	response.HandleCreatedResponse(ctx, dto.ToSavingGoalResponse(goal), nil)
 }
 
 func (h *SavingGoalHandler) List(ctx *gin.Context) {
@@ -63,14 +63,14 @@ func (h *SavingGoalHandler) List(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	goals, err := h.svc.List(ctx, userID, bookID)
 	if err != nil {
-		respondSavingGoalError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]dto.SavingGoalResponse, len(goals))
 	for i, g := range goals {
 		resp[i] = dto.ToSavingGoalResponse(g)
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *SavingGoalHandler) Get(ctx *gin.Context) {
@@ -82,10 +82,10 @@ func (h *SavingGoalHandler) Get(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	goal, err := h.svc.Get(ctx, userID, goalID)
 	if err != nil {
-		respondSavingGoalError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
+	response.HandleResponse(ctx, dto.ToSavingGoalResponse(goal), nil)
 }
 
 func (h *SavingGoalHandler) Update(ctx *gin.Context) {
@@ -112,10 +112,10 @@ func (h *SavingGoalHandler) Update(ctx *gin.Context) {
 		Deadline:     deadline,
 	})
 	if err != nil {
-		respondSavingGoalError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
+	response.HandleResponse(ctx, dto.ToSavingGoalResponse(goal), nil)
 }
 
 func (h *SavingGoalHandler) Delete(ctx *gin.Context) {
@@ -126,10 +126,10 @@ func (h *SavingGoalHandler) Delete(ctx *gin.Context) {
 	}
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	if err := h.svc.Delete(ctx, userID, goalID); err != nil {
-		respondSavingGoalError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.Status(http.StatusNoContent)
+	response.HandleResponse(ctx, nil, nil)
 }
 
 func (h *SavingGoalHandler) Deposit(ctx *gin.Context) {
@@ -146,10 +146,10 @@ func (h *SavingGoalHandler) Deposit(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	goal, err := h.svc.Deposit(ctx, userID, goalID, req.Amount)
 	if err != nil {
-		respondSavingGoalError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
+	response.HandleResponse(ctx, dto.ToSavingGoalResponse(goal), nil)
 }
 
 func (h *SavingGoalHandler) Withdraw(ctx *gin.Context) {
@@ -166,10 +166,10 @@ func (h *SavingGoalHandler) Withdraw(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	goal, err := h.svc.Withdraw(ctx, userID, goalID, req.Amount)
 	if err != nil {
-		respondSavingGoalError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
+	response.HandleResponse(ctx, dto.ToSavingGoalResponse(goal), nil)
 }
 
 func parseOptionalDate(s *string) (*time.Time, error) {
@@ -181,21 +181,4 @@ func parseOptionalDate(s *string) (*time.Time, error) {
 		return nil, err
 	}
 	return &t, nil
-}
-
-func respondSavingGoalError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrSavingGoalNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrSavingGoalForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrWithdrawExceedsBalance):
-		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
 }

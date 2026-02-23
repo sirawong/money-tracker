@@ -2,15 +2,11 @@ package domain
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
-
-var ErrAccountNotFound = errors.New("account not found")
-var ErrAccountForbidden = errors.New("access to account forbidden")
 
 type AccountType string
 

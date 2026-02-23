@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/installment"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -53,10 +53,10 @@ func (h *InstallmentHandler) Create(ctx *gin.Context) {
 		StartDate:    startDate,
 	})
 	if err != nil {
-		respondInstallmentError(ctx, err)
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, dto.ToInstallmentResponse(plan))
+	response.HandleCreatedResponse(ctx, dto.ToInstallmentResponse(plan), nil)
 }
 
 func (h *InstallmentHandler) List(ctx *gin.Context) {
@@ -68,14 +68,14 @@ func (h *InstallmentHandler) List(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	plans, err := h.svc.List(ctx, userID, bookID)
 	if err != nil {
-		respondInstallmentError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]dto.InstallmentResponse, len(plans))
 	for i, p := range plans {
 		resp[i] = dto.ToInstallmentResponse(p)
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *InstallmentHandler) Get(ctx *gin.Context) {
@@ -87,10 +87,10 @@ func (h *InstallmentHandler) Get(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	plan, err := h.svc.Get(ctx, userID, planID)
 	if err != nil {
-		respondInstallmentError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToInstallmentResponse(plan))
+	response.HandleResponse(ctx, dto.ToInstallmentResponse(plan), nil)
 }
 
 func (h *InstallmentHandler) Pay(ctx *gin.Context) {
@@ -102,10 +102,10 @@ func (h *InstallmentHandler) Pay(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	plan, err := h.svc.Pay(ctx, userID, planID)
 	if err != nil {
-		respondInstallmentError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToInstallmentResponse(plan))
+	response.HandleResponse(ctx, dto.ToInstallmentResponse(plan), nil)
 }
 
 func (h *InstallmentHandler) Cancel(ctx *gin.Context) {
@@ -117,31 +117,8 @@ func (h *InstallmentHandler) Cancel(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	plan, err := h.svc.Cancel(ctx, userID, planID)
 	if err != nil {
-		respondInstallmentError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToInstallmentResponse(plan))
-}
-
-func respondInstallmentError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrInstallmentNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrInstallmentForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrInstallmentNotActive):
-		ctx.JSON(http.StatusConflict, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrInstallmentAlreadyPaid):
-		ctx.JSON(http.StatusConflict, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrAccountNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrInsufficientBalance):
-		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
+	response.HandleResponse(ctx, dto.ToInstallmentResponse(plan), nil)
 }

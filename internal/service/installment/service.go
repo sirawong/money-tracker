@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/errs"
 	db "github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
@@ -55,7 +56,7 @@ func (s *service) Get(ctx context.Context, userID, planID uuid.UUID) (domain.Ins
 		return domain.InstallmentPlan{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, plan.BookID); err != nil {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentForbidden
+		return domain.InstallmentPlan{}, errs.ErrInstallmentForbidden
 	}
 	return plan, nil
 }
@@ -67,13 +68,13 @@ func (s *service) Pay(ctx context.Context, userID, planID uuid.UUID) (domain.Ins
 		return domain.InstallmentPlan{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, plan.BookID); err != nil {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentForbidden
+		return domain.InstallmentPlan{}, errs.ErrInstallmentForbidden
 	}
 	if plan.Status != domain.InstallmentStatusActive {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentNotActive
+		return domain.InstallmentPlan{}, errs.ErrInstallmentNotActive
 	}
 	if plan.CurrentPeriod >= plan.TotalPeriods {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentAlreadyPaid
+		return domain.InstallmentPlan{}, errs.ErrInstallmentAlreadyPaid
 	}
 
 	payment := plan.MonthlyPayment()
@@ -90,10 +91,10 @@ func (s *service) Pay(ctx context.Context, userID, planID uuid.UUID) (domain.Ins
 	// Lock account and check balance
 	acc, err := q.GetAccountForUpdate(ctx, pgtype.UUID{Bytes: plan.AccountID, Valid: true})
 	if err != nil {
-		return domain.InstallmentPlan{}, domain.ErrAccountNotFound
+		return domain.InstallmentPlan{}, errs.ErrAccountNotFound
 	}
 	if acc.Balance.LessThan(payment) {
-		return domain.InstallmentPlan{}, domain.ErrInsufficientBalance
+		return domain.InstallmentPlan{}, errs.ErrInsufficientBalance
 	}
 
 	// Debit account
@@ -121,7 +122,7 @@ func (s *service) Pay(ctx context.Context, userID, planID uuid.UUID) (domain.Ins
 	// Advance period
 	updated, err := q.PayInstallmentPeriod(ctx, pgtype.UUID{Bytes: planID, Valid: true})
 	if err != nil {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentNotActive
+		return domain.InstallmentPlan{}, errs.ErrInstallmentNotActive
 	}
 
 	if err := pgxTx.Commit(ctx); err != nil {
@@ -137,7 +138,7 @@ func (s *service) Cancel(ctx context.Context, userID, planID uuid.UUID) (domain.
 		return domain.InstallmentPlan{}, err
 	}
 	if err := s.verifyBookOwnership(ctx, userID, plan.BookID); err != nil {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentForbidden
+		return domain.InstallmentPlan{}, errs.ErrInstallmentForbidden
 	}
 	return s.installRepo.Cancel(ctx, planID)
 }
@@ -145,10 +146,10 @@ func (s *service) Cancel(ctx context.Context, userID, planID uuid.UUID) (domain.
 func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
-		return domain.ErrBookNotFound
+		return errs.ErrBookNotFound
 	}
 	if book.UserID != userID {
-		return domain.ErrBookForbidden
+		return errs.ErrBookForbidden
 	}
 	return nil
 }

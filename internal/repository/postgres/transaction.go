@@ -8,7 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
 type transactionRepo struct {
@@ -48,7 +49,7 @@ func (r *transactionRepo) Create(ctx context.Context, params domain.CreateTransa
 func (r *transactionRepo) GetByID(ctx context.Context, id uuid.UUID) (domain.Transaction, error) {
 	row, err := r.q.GetTransaction(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.Transaction{}, domain.ErrTransactionNotFound
+		return domain.Transaction{}, errs.ErrTransactionNotFound
 	}
 	return toTransaction(row), nil
 }

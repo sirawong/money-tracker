@@ -7,7 +7,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
 type bookRepo struct {
@@ -34,7 +35,7 @@ func (r *bookRepo) Create(ctx context.Context, params domain.CreateBookParams) (
 func (r *bookRepo) GetByID(ctx context.Context, id uuid.UUID) (domain.Book, error) {
 	row, err := r.q.GetBook(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.Book{}, domain.ErrBookNotFound
+		return domain.Book{}, errs.ErrBookNotFound
 	}
 	return toBook(row), nil
 }

@@ -2,14 +2,10 @@ package domain
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 )
-
-var ErrBookNotFound = errors.New("book not found")
-var ErrBookForbidden = errors.New("access to book forbidden")
 
 type Book struct {
 	ID        uuid.UUID

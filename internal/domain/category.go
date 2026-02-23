@@ -2,14 +2,10 @@ package domain
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 )
-
-var ErrCategoryNotFound = errors.New("category not found")
-var ErrCategoryForbidden = errors.New("access to category forbidden")
 
 type Category struct {
 	ID        uuid.UUID

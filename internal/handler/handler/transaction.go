@@ -11,6 +11,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/transaction"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -32,14 +33,14 @@ func (h *TransactionHandler) List(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	txs, err := h.svc.List(ctx, userID, bookID)
 	if err != nil {
-		respondTxError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]dto.TransactionResponse, len(txs))
 	for i, t := range txs {
 		resp[i] = dto.ToTransactionResponse(t)
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *TransactionHandler) Get(ctx *gin.Context) {
@@ -51,10 +52,10 @@ func (h *TransactionHandler) Get(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	t, err := h.svc.Get(ctx, userID, txID)
 	if err != nil {
-		respondTxError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToTransactionResponse(t))
+	response.HandleResponse(ctx, dto.ToTransactionResponse(t), nil)
 }
 
 func (h *TransactionHandler) Create(ctx *gin.Context) {
@@ -90,10 +91,10 @@ func (h *TransactionHandler) Create(ctx *gin.Context) {
 		t, err = h.svc.CreateRefund(ctx, userID, params)
 	}
 	if err != nil {
-		respondTxError(ctx, err)
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, dto.ToTransactionResponse(t))
+	response.HandleCreatedResponse(ctx, dto.ToTransactionResponse(t), nil)
 }
 
 func buildCreateParams(bookID uuid.UUID, req dto.CreateTransactionRequest) (domain.CreateTransactionParams, error) {
@@ -140,27 +141,4 @@ func buildCreateParams(bookID uuid.UUID, req dto.CreateTransactionRequest) (doma
 		params.TransactionDate = t
 	}
 	return params, nil
-}
-
-func respondTxError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrTransactionNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrTransactionForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrAccountNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrInsufficientBalance):
-		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrSameAccount):
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrInvalidClaimRef):
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
 }

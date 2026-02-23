@@ -7,7 +7,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
 type accountRepo struct {
@@ -39,7 +40,7 @@ func (r *accountRepo) Create(ctx context.Context, params domain.CreateAccountPar
 func (r *accountRepo) GetByID(ctx context.Context, id uuid.UUID) (domain.Account, error) {
 	row, err := r.q.GetAccount(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.Account{}, domain.ErrAccountNotFound
+		return domain.Account{}, errs.ErrAccountNotFound
 	}
 	return toAccount(row), nil
 }

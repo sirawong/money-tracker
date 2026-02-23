@@ -1,13 +1,12 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/auth"
 )
 
@@ -32,15 +31,11 @@ func (h *AuthHandler) Register(ctx *gin.Context) {
 		BaseCurrency: req.BaseCurrency,
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrDuplicateEmail) {
-			ctx.JSON(http.StatusConflict, gin.H{"error": err.Error()})
-			return
-		}
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, dto.ToUserResponse(user))
+	response.HandleCreatedResponse(ctx, dto.ToUserResponse(user), nil)
 }
 
 func (h *AuthHandler) Login(ctx *gin.Context) {
@@ -52,16 +47,12 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 
 	result, err := h.uc.Login(ctx, req.Email, req.Password)
 	if err != nil {
-		if errors.Is(err, domain.ErrInvalidCredentials) {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
-			return
-		}
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 
-	ctx.JSON(http.StatusOK, dto.LoginResponse{
+	response.HandleResponse(ctx, dto.LoginResponse{
 		AccessToken: result.AccessToken,
 		User:        dto.ToUserResponse(result.User),
-	})
+	}, nil)
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/errs"
 )
 
 type Service interface {
@@ -39,7 +40,7 @@ func (u *service) Get(ctx context.Context, userID, bookID uuid.UUID) (domain.Boo
 		return domain.Book{}, err
 	}
 	if book.UserID != userID {
-		return domain.Book{}, domain.ErrBookForbidden
+		return domain.Book{}, errs.ErrBookForbidden
 	}
 	return book, nil
 }
@@ -50,7 +51,7 @@ func (u *service) Update(ctx context.Context, userID uuid.UUID, params domain.Up
 		return domain.Book{}, err
 	}
 	if book.UserID != userID {
-		return domain.Book{}, domain.ErrBookForbidden
+		return domain.Book{}, errs.ErrBookForbidden
 	}
 	return u.repo.Update(ctx, params)
 }
@@ -61,7 +62,7 @@ func (u *service) Delete(ctx context.Context, userID, bookID uuid.UUID) error {
 		return err
 	}
 	if book.UserID != userID {
-		return domain.ErrBookForbidden
+		return errs.ErrBookForbidden
 	}
 	return u.repo.Delete(ctx, bookID)
 }

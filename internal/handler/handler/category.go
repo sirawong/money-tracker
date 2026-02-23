@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +9,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/internal/service/category"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
@@ -54,10 +54,10 @@ func (h *CategoryHandler) Create(ctx *gin.Context) {
 		Color:    req.Color,
 	})
 	if err != nil {
-		respondCategoryError(ctx, err)
+		response.HandleCreatedResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, dto.ToCategoryResponse(cat))
+	response.HandleCreatedResponse(ctx, dto.ToCategoryResponse(cat), nil)
 }
 
 func (h *CategoryHandler) List(ctx *gin.Context) {
@@ -69,14 +69,14 @@ func (h *CategoryHandler) List(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	cats, err := h.uc.List(ctx, userID, bookID)
 	if err != nil {
-		respondCategoryError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
 	resp := make([]dto.CategoryResponse, len(cats))
 	for i, c := range cats {
 		resp[i] = dto.ToCategoryResponse(c)
 	}
-	ctx.JSON(http.StatusOK, resp)
+	response.HandleResponse(ctx, resp, nil)
 }
 
 func (h *CategoryHandler) Get(ctx *gin.Context) {
@@ -93,10 +93,10 @@ func (h *CategoryHandler) Get(ctx *gin.Context) {
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	cat, err := h.uc.Get(ctx, userID, bookID, categoryID)
 	if err != nil {
-		respondCategoryError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToCategoryResponse(cat))
+	response.HandleResponse(ctx, dto.ToCategoryResponse(cat), nil)
 }
 
 func (h *CategoryHandler) Update(ctx *gin.Context) {
@@ -123,10 +123,10 @@ func (h *CategoryHandler) Update(ctx *gin.Context) {
 		Color: req.Color,
 	})
 	if err != nil {
-		respondCategoryError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, dto.ToCategoryResponse(cat))
+	response.HandleResponse(ctx, dto.ToCategoryResponse(cat), nil)
 }
 
 func (h *CategoryHandler) Delete(ctx *gin.Context) {
@@ -142,19 +142,8 @@ func (h *CategoryHandler) Delete(ctx *gin.Context) {
 	}
 	userID := ctx.MustGet(middleware.AuthPayloadKey).(*token.Payload).UserID
 	if err := h.uc.Delete(ctx, userID, bookID, categoryID); err != nil {
-		respondCategoryError(ctx, err)
+		response.HandleResponse(ctx, nil, err)
 		return
 	}
-	ctx.Status(http.StatusNoContent)
-}
-
-func respondCategoryError(ctx *gin.Context, err error) {
-	switch {
-	case errors.Is(err, domain.ErrBookNotFound), errors.Is(err, domain.ErrCategoryNotFound):
-		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-	case errors.Is(err, domain.ErrBookForbidden), errors.Is(err, domain.ErrCategoryForbidden):
-		ctx.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
-	default:
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
-	}
+	response.HandleResponse(ctx, nil, nil)
 }

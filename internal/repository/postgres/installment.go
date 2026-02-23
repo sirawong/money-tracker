@@ -7,7 +7,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
-	db "github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
 type installmentRepo struct {
@@ -38,7 +39,7 @@ func (r *installmentRepo) Create(ctx context.Context, params domain.CreateInstal
 func (r *installmentRepo) GetByID(ctx context.Context, id uuid.UUID) (domain.InstallmentPlan, error) {
 	row, err := r.q.GetInstallmentPlan(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentNotFound
+		return domain.InstallmentPlan{}, errs.ErrInstallmentNotFound
 	}
 	return toInstallment(row), nil
 }
@@ -58,7 +59,7 @@ func (r *installmentRepo) ListByBook(ctx context.Context, bookID uuid.UUID) ([]d
 func (r *installmentRepo) PayPeriod(ctx context.Context, id uuid.UUID) (domain.InstallmentPlan, error) {
 	row, err := r.q.PayInstallmentPeriod(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentNotActive
+		return domain.InstallmentPlan{}, errs.ErrInstallmentNotActive
 	}
 	return toInstallment(row), nil
 }
@@ -66,7 +67,7 @@ func (r *installmentRepo) PayPeriod(ctx context.Context, id uuid.UUID) (domain.I
 func (r *installmentRepo) Cancel(ctx context.Context, id uuid.UUID) (domain.InstallmentPlan, error) {
 	row, err := r.q.CancelInstallmentPlan(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	if err != nil {
-		return domain.InstallmentPlan{}, domain.ErrInstallmentNotActive
+		return domain.InstallmentPlan{}, errs.ErrInstallmentNotActive
 	}
 	return toInstallment(row), nil
 }

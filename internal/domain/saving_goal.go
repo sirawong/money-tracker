@@ -2,16 +2,11 @@ package domain
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
-
-var ErrSavingGoalNotFound = errors.New("saving goal not found")
-var ErrSavingGoalForbidden = errors.New("access to saving goal forbidden")
-var ErrWithdrawExceedsBalance = errors.New("withdraw amount exceeds current savings")
 
 type SavingGoal struct {
 	ID            uuid.UUID
