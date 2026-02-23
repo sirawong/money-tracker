@@ -15,6 +15,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/service/account"
 	"github.com/siraphopw/money-tracker/internal/service/auth"
 	"github.com/siraphopw/money-tracker/internal/service/book"
+	"github.com/siraphopw/money-tracker/internal/service/budget"
 	"github.com/siraphopw/money-tracker/internal/service/category"
 	"github.com/siraphopw/money-tracker/internal/service/installment"
 	"github.com/siraphopw/money-tracker/internal/service/transaction"
@@ -67,7 +68,10 @@ func NewApplication(cfgPath string) (*Application, func(), error) {
 	installmentRepository := postgres.ProvideInstallmentRepo(queries)
 	installmentService := installment.ProvideService(pool, installmentRepository, bookRepository, transactionRepository)
 	installmentHandler := handler.ProvideInstallmentHandler(installmentService)
-	engine := handler2.ProvideRouter(pasetoMaker, authHandler, bookHandler, categoryHandler, accountHandler, transactionHandler, installmentHandler)
+	budgetRepository := postgres.ProvideBudgetRepo(queries)
+	budgetService := budget.ProvideService(budgetRepository, bookRepository)
+	budgetHandler := handler.ProvideBudgetHandler(budgetService)
+	engine := handler2.ProvideRouter(pasetoMaker, authHandler, bookHandler, categoryHandler, accountHandler, transactionHandler, installmentHandler, budgetHandler)
 	server := handler2.ProvideHTTPServer(configConfig, engine)
 	application := newApplication(server, configConfig)
 	return application, func() {

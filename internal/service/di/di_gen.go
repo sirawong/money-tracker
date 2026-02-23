@@ -6,6 +6,7 @@ import (
 	internal_service_account "github.com/siraphopw/money-tracker/internal/service/account"
 	internal_service_auth "github.com/siraphopw/money-tracker/internal/service/auth"
 	internal_service_book "github.com/siraphopw/money-tracker/internal/service/book"
+	internal_service_budget "github.com/siraphopw/money-tracker/internal/service/budget"
 	internal_service_category "github.com/siraphopw/money-tracker/internal/service/category"
 	internal_service_installment "github.com/siraphopw/money-tracker/internal/service/installment"
 	internal_service_transaction "github.com/siraphopw/money-tracker/internal/service/transaction"
@@ -18,4 +19,5 @@ var ServiceSet = wire.NewSet(
 	internal_service_book.ProvideService,
 	internal_service_installment.ProvideService,
 	internal_service_account.ProvideService,
+	internal_service_budget.ProvideService,
 )

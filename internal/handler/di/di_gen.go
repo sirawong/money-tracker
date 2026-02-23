@@ -11,6 +11,7 @@ var HandlerSet = wire.NewSet(
 	internal_handler_handler.ProvideAuthHandler,
 	internal_handler_handler.ProvideInstallmentHandler,
 	internal_handler_handler.ProvideTransactionHandler,
+	internal_handler_handler.ProvideBudgetHandler,
 	internal_handler_handler.ProvideBookHandler,
 	internal_handler_handler.ProvideAccountHandler,
 	internal_handler_handler.ProvideCategoryHandler,
