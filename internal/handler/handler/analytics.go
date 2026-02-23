@@ -16,10 +16,10 @@ import (
 )
 
 type AnalyticsHandler struct {
-	svc *analytics.Service
+	svc analytics.Service
 }
 
-func ProvideAnalyticsHandler(svc *analytics.Service) *AnalyticsHandler {
+func ProvideAnalyticsHandler(svc analytics.Service) *AnalyticsHandler {
 	return &AnalyticsHandler{svc: svc}
 }
 

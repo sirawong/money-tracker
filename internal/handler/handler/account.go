@@ -15,10 +15,10 @@ import (
 )
 
 type AccountHandler struct {
-	svc *account.Service
+	svc account.Service
 }
 
-func ProvideAccountHandler(svc *account.Service) *AccountHandler {
+func ProvideAccountHandler(svc account.Service) *AccountHandler {
 	return &AccountHandler{svc: svc}
 }
 

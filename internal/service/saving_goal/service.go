@@ -9,30 +9,40 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 )
 
-type Service struct {
+type Service interface {
+	Create(ctx context.Context, userID uuid.UUID, params domain.CreateSavingGoalParams) (domain.SavingGoal, error)
+	List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.SavingGoal, error)
+	Get(ctx context.Context, userID, goalID uuid.UUID) (domain.SavingGoal, error)
+	Update(ctx context.Context, userID uuid.UUID, params domain.UpdateSavingGoalParams) (domain.SavingGoal, error)
+	Delete(ctx context.Context, userID, goalID uuid.UUID) error
+	Deposit(ctx context.Context, userID, goalID uuid.UUID, amount decimal.Decimal) (domain.SavingGoal, error)
+	Withdraw(ctx context.Context, userID, goalID uuid.UUID, amount decimal.Decimal) (domain.SavingGoal, error)
+}
+
+type service struct {
 	repo     domain.SavingGoalRepository
 	bookRepo domain.BookRepository
 }
 
-func ProvideService(repo domain.SavingGoalRepository, bookRepo domain.BookRepository) *Service {
-	return &Service{repo: repo, bookRepo: bookRepo}
+func ProvideService(repo domain.SavingGoalRepository, bookRepo domain.BookRepository) Service {
+	return &service{repo: repo, bookRepo: bookRepo}
 }
 
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateSavingGoalParams) (domain.SavingGoal, error) {
+func (s *service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateSavingGoalParams) (domain.SavingGoal, error) {
 	if err := s.verifyBookOwnership(ctx, userID, params.BookID); err != nil {
 		return domain.SavingGoal{}, err
 	}
 	return s.repo.Create(ctx, params)
 }
 
-func (s *Service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.SavingGoal, error) {
+func (s *service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.SavingGoal, error) {
 	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return nil, err
 	}
 	return s.repo.ListByBook(ctx, bookID)
 }
 
-func (s *Service) Get(ctx context.Context, userID, goalID uuid.UUID) (domain.SavingGoal, error) {
+func (s *service) Get(ctx context.Context, userID, goalID uuid.UUID) (domain.SavingGoal, error) {
 	goal, err := s.repo.GetByID(ctx, goalID)
 	if err != nil {
 		return domain.SavingGoal{}, err
@@ -43,7 +53,7 @@ func (s *Service) Get(ctx context.Context, userID, goalID uuid.UUID) (domain.Sav
 	return goal, nil
 }
 
-func (s *Service) Update(ctx context.Context, userID uuid.UUID, params domain.UpdateSavingGoalParams) (domain.SavingGoal, error) {
+func (s *service) Update(ctx context.Context, userID uuid.UUID, params domain.UpdateSavingGoalParams) (domain.SavingGoal, error) {
 	goal, err := s.repo.GetByID(ctx, params.ID)
 	if err != nil {
 		return domain.SavingGoal{}, err
@@ -54,7 +64,7 @@ func (s *Service) Update(ctx context.Context, userID uuid.UUID, params domain.Up
 	return s.repo.Update(ctx, params)
 }
 
-func (s *Service) Delete(ctx context.Context, userID, goalID uuid.UUID) error {
+func (s *service) Delete(ctx context.Context, userID, goalID uuid.UUID) error {
 	goal, err := s.repo.GetByID(ctx, goalID)
 	if err != nil {
 		return err
@@ -65,7 +75,7 @@ func (s *Service) Delete(ctx context.Context, userID, goalID uuid.UUID) error {
 	return s.repo.Delete(ctx, goalID)
 }
 
-func (s *Service) Deposit(ctx context.Context, userID, goalID uuid.UUID, amount decimal.Decimal) (domain.SavingGoal, error) {
+func (s *service) Deposit(ctx context.Context, userID, goalID uuid.UUID, amount decimal.Decimal) (domain.SavingGoal, error) {
 	goal, err := s.repo.GetByID(ctx, goalID)
 	if err != nil {
 		return domain.SavingGoal{}, err
@@ -76,7 +86,7 @@ func (s *Service) Deposit(ctx context.Context, userID, goalID uuid.UUID, amount 
 	return s.repo.Adjust(ctx, goalID, amount)
 }
 
-func (s *Service) Withdraw(ctx context.Context, userID, goalID uuid.UUID, amount decimal.Decimal) (domain.SavingGoal, error) {
+func (s *service) Withdraw(ctx context.Context, userID, goalID uuid.UUID, amount decimal.Decimal) (domain.SavingGoal, error) {
 	goal, err := s.repo.GetByID(ctx, goalID)
 	if err != nil {
 		return domain.SavingGoal{}, err
@@ -90,7 +100,7 @@ func (s *Service) Withdraw(ctx context.Context, userID, goalID uuid.UUID, amount
 	return s.repo.Adjust(ctx, goalID, amount.Neg())
 }
 
-func (s *Service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
+func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
 		return domain.ErrBookNotFound

@@ -14,10 +14,10 @@ import (
 )
 
 type CategoryHandler struct {
-	uc *category.Service
+	uc category.Service
 }
 
-func ProvideCategoryHandler(uc *category.Service) *CategoryHandler {
+func ProvideCategoryHandler(uc category.Service) *CategoryHandler {
 	return &CategoryHandler{uc: uc}
 }
 

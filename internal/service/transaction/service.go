@@ -14,24 +14,34 @@ import (
 	db "github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
-type Service struct {
+type Service interface {
+	List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.Transaction, error)
+	Get(ctx context.Context, userID, txID uuid.UUID) (domain.Transaction, error)
+	CreateIncome(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error)
+	CreateExpense(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error)
+	CreateTransfer(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error)
+	CreateClaim(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error)
+	CreateRefund(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error)
+}
+
+type service struct {
 	pool     *pgxpool.Pool
 	txRepo   domain.TransactionRepository
 	bookRepo domain.BookRepository
 }
 
-func ProvideService(pool *pgxpool.Pool, txRepo domain.TransactionRepository, bookRepo domain.BookRepository) *Service {
-	return &Service{pool: pool, txRepo: txRepo, bookRepo: bookRepo}
+func ProvideService(pool *pgxpool.Pool, txRepo domain.TransactionRepository, bookRepo domain.BookRepository) Service {
+	return &service{pool: pool, txRepo: txRepo, bookRepo: bookRepo}
 }
 
-func (s *Service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.Transaction, error) {
+func (s *service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.Transaction, error) {
 	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return nil, err
 	}
 	return s.txRepo.ListByBook(ctx, bookID)
 }
 
-func (s *Service) Get(ctx context.Context, userID, txID uuid.UUID) (domain.Transaction, error) {
+func (s *service) Get(ctx context.Context, userID, txID uuid.UUID) (domain.Transaction, error) {
 	tx, err := s.txRepo.GetByID(ctx, txID)
 	if err != nil {
 		return domain.Transaction{}, err
@@ -43,7 +53,7 @@ func (s *Service) Get(ctx context.Context, userID, txID uuid.UUID) (domain.Trans
 }
 
 // CreateIncome records income into an account and updates its balance atomically.
-func (s *Service) CreateIncome(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
+func (s *service) CreateIncome(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
 	if err := s.verifyBookOwnership(ctx, userID, params.BookID); err != nil {
 		return domain.Transaction{}, err
 	}
@@ -59,7 +69,7 @@ func (s *Service) CreateIncome(ctx context.Context, userID uuid.UUID, params dom
 }
 
 // CreateExpense records an expense from an account and updates its balance atomically.
-func (s *Service) CreateExpense(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
+func (s *service) CreateExpense(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
 	if err := s.verifyBookOwnership(ctx, userID, params.BookID); err != nil {
 		return domain.Transaction{}, err
 	}
@@ -75,7 +85,7 @@ func (s *Service) CreateExpense(ctx context.Context, userID uuid.UUID, params do
 }
 
 // CreateTransfer moves funds atomically between two accounts.
-func (s *Service) CreateTransfer(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
+func (s *service) CreateTransfer(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
 	if params.FromAccountID == nil || params.ToAccountID == nil {
 		return domain.Transaction{}, errors.New("transfer requires both from_account_id and to_account_id")
 	}
@@ -98,7 +108,7 @@ func (s *Service) CreateTransfer(ctx context.Context, userID uuid.UUID, params d
 }
 
 // CreateClaim records a claim (money owed to you) — debits from account.
-func (s *Service) CreateClaim(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
+func (s *service) CreateClaim(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
 	if err := s.verifyBookOwnership(ctx, userID, params.BookID); err != nil {
 		return domain.Transaction{}, err
 	}
@@ -114,7 +124,7 @@ func (s *Service) CreateClaim(ctx context.Context, userID uuid.UUID, params doma
 }
 
 // CreateRefund records a refund against a claim — credits to account.
-func (s *Service) CreateRefund(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
+func (s *service) CreateRefund(ctx context.Context, userID uuid.UUID, params domain.CreateTransactionParams) (domain.Transaction, error) {
 	if params.ParentTransactionID == nil {
 		return domain.Transaction{}, domain.ErrInvalidClaimRef
 	}
@@ -137,7 +147,7 @@ func (s *Service) CreateRefund(ctx context.Context, userID uuid.UUID, params dom
 }
 
 // runInTx executes fn inside a DB transaction, rolling back on error.
-func (s *Service) runInTx(ctx context.Context, fn func(*db.Queries) (domain.Transaction, error)) (domain.Transaction, error) {
+func (s *service) runInTx(ctx context.Context, fn func(*db.Queries) (domain.Transaction, error)) (domain.Transaction, error) {
 	pgxTx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return domain.Transaction{}, err
@@ -197,7 +207,7 @@ func createTx(ctx context.Context, q *db.Queries, params domain.CreateTransactio
 	return toDomainTx(row), nil
 }
 
-func (s *Service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
+func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
 		return domain.ErrBookNotFound

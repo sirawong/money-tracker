@@ -16,10 +16,10 @@ import (
 )
 
 type InstallmentHandler struct {
-	svc *installment.Service
+	svc installment.Service
 }
 
-func ProvideInstallmentHandler(svc *installment.Service) *InstallmentHandler {
+func ProvideInstallmentHandler(svc installment.Service) *InstallmentHandler {
 	return &InstallmentHandler{svc: svc}
 }
 

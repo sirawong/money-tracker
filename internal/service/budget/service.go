@@ -8,16 +8,26 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 )
 
-type Service struct {
+type Service interface {
+	Create(ctx context.Context, userID uuid.UUID, params domain.CreateBudgetParams) (domain.BudgetConsumption, error)
+	List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.BudgetConsumption, error)
+	Get(ctx context.Context, userID, budgetID uuid.UUID) (domain.BudgetConsumption, error)
+	Update(ctx context.Context, userID uuid.UUID, params domain.UpdateBudgetParams) (domain.BudgetConsumption, error)
+	Delete(ctx context.Context, userID, budgetID uuid.UUID) error
+	AddCategory(ctx context.Context, userID, budgetID, categoryID uuid.UUID) error
+	RemoveCategory(ctx context.Context, userID, budgetID, categoryID uuid.UUID) error
+}
+
+type service struct {
 	repo     domain.BudgetRepository
 	bookRepo domain.BookRepository
 }
 
-func ProvideService(repo domain.BudgetRepository, bookRepo domain.BookRepository) *Service {
-	return &Service{repo: repo, bookRepo: bookRepo}
+func ProvideService(repo domain.BudgetRepository, bookRepo domain.BookRepository) Service {
+	return &service{repo: repo, bookRepo: bookRepo}
 }
 
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateBudgetParams) (domain.BudgetConsumption, error) {
+func (s *service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateBudgetParams) (domain.BudgetConsumption, error) {
 	if err := s.verifyBookOwnership(ctx, userID, params.BookID); err != nil {
 		return domain.BudgetConsumption{}, err
 	}
@@ -28,7 +38,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, params domain.Cr
 	return s.withConsumption(ctx, b)
 }
 
-func (s *Service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.BudgetConsumption, error) {
+func (s *service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.BudgetConsumption, error) {
 	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return nil, err
 	}
@@ -47,7 +57,7 @@ func (s *Service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.
 	return result, nil
 }
 
-func (s *Service) Get(ctx context.Context, userID, budgetID uuid.UUID) (domain.BudgetConsumption, error) {
+func (s *service) Get(ctx context.Context, userID, budgetID uuid.UUID) (domain.BudgetConsumption, error) {
 	b, err := s.repo.GetByID(ctx, budgetID)
 	if err != nil {
 		return domain.BudgetConsumption{}, err
@@ -58,7 +68,7 @@ func (s *Service) Get(ctx context.Context, userID, budgetID uuid.UUID) (domain.B
 	return s.withConsumption(ctx, b)
 }
 
-func (s *Service) Update(ctx context.Context, userID uuid.UUID, params domain.UpdateBudgetParams) (domain.BudgetConsumption, error) {
+func (s *service) Update(ctx context.Context, userID uuid.UUID, params domain.UpdateBudgetParams) (domain.BudgetConsumption, error) {
 	b, err := s.repo.GetByID(ctx, params.ID)
 	if err != nil {
 		return domain.BudgetConsumption{}, err
@@ -73,7 +83,7 @@ func (s *Service) Update(ctx context.Context, userID uuid.UUID, params domain.Up
 	return s.withConsumption(ctx, updated)
 }
 
-func (s *Service) Delete(ctx context.Context, userID, budgetID uuid.UUID) error {
+func (s *service) Delete(ctx context.Context, userID, budgetID uuid.UUID) error {
 	b, err := s.repo.GetByID(ctx, budgetID)
 	if err != nil {
 		return err
@@ -84,7 +94,7 @@ func (s *Service) Delete(ctx context.Context, userID, budgetID uuid.UUID) error 
 	return s.repo.Delete(ctx, budgetID)
 }
 
-func (s *Service) AddCategory(ctx context.Context, userID, budgetID, categoryID uuid.UUID) error {
+func (s *service) AddCategory(ctx context.Context, userID, budgetID, categoryID uuid.UUID) error {
 	b, err := s.repo.GetByID(ctx, budgetID)
 	if err != nil {
 		return err
@@ -95,7 +105,7 @@ func (s *Service) AddCategory(ctx context.Context, userID, budgetID, categoryID 
 	return s.repo.AddCategory(ctx, budgetID, categoryID)
 }
 
-func (s *Service) RemoveCategory(ctx context.Context, userID, budgetID, categoryID uuid.UUID) error {
+func (s *service) RemoveCategory(ctx context.Context, userID, budgetID, categoryID uuid.UUID) error {
 	b, err := s.repo.GetByID(ctx, budgetID)
 	if err != nil {
 		return err
@@ -106,7 +116,7 @@ func (s *Service) RemoveCategory(ctx context.Context, userID, budgetID, category
 	return s.repo.RemoveCategory(ctx, budgetID, categoryID)
 }
 
-func (s *Service) withConsumption(ctx context.Context, b domain.Budget) (domain.BudgetConsumption, error) {
+func (s *service) withConsumption(ctx context.Context, b domain.Budget) (domain.BudgetConsumption, error) {
 	start, end := b.CurrentPeriodRange()
 	consumed, err := s.repo.GetConsumption(ctx, b.BookID, b.ID, start, end)
 	if err != nil {
@@ -121,7 +131,7 @@ func (s *Service) withConsumption(ctx context.Context, b domain.Budget) (domain.
 	}, nil
 }
 
-func (s *Service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
+func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
 		return domain.ErrBookNotFound

@@ -16,10 +16,10 @@ import (
 )
 
 type TransactionHandler struct {
-	svc *transaction.Service
+	svc transaction.Service
 }
 
-func ProvideTransactionHandler(svc *transaction.Service) *TransactionHandler {
+func ProvideTransactionHandler(svc transaction.Service) *TransactionHandler {
 	return &TransactionHandler{svc: svc}
 }
 

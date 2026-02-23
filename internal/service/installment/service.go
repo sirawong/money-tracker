@@ -11,7 +11,15 @@ import (
 	db "github.com/siraphopw/money-tracker/internal/repository/db"
 )
 
-type Service struct {
+type Service interface {
+	Create(ctx context.Context, userID uuid.UUID, params domain.CreateInstallmentParams) (domain.InstallmentPlan, error)
+	List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.InstallmentPlan, error)
+	Get(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error)
+	Pay(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error)
+	Cancel(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error)
+}
+
+type service struct {
 	pool        *pgxpool.Pool
 	installRepo domain.InstallmentRepository
 	bookRepo    domain.BookRepository
@@ -23,25 +31,25 @@ func ProvideService(
 	installRepo domain.InstallmentRepository,
 	bookRepo domain.BookRepository,
 	txRepo domain.TransactionRepository,
-) *Service {
-	return &Service{pool: pool, installRepo: installRepo, bookRepo: bookRepo, txRepo: txRepo}
+) Service {
+	return &service{pool: pool, installRepo: installRepo, bookRepo: bookRepo, txRepo: txRepo}
 }
 
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateInstallmentParams) (domain.InstallmentPlan, error) {
+func (s *service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateInstallmentParams) (domain.InstallmentPlan, error) {
 	if err := s.verifyBookOwnership(ctx, userID, params.BookID); err != nil {
 		return domain.InstallmentPlan{}, err
 	}
 	return s.installRepo.Create(ctx, params)
 }
 
-func (s *Service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.InstallmentPlan, error) {
+func (s *service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.InstallmentPlan, error) {
 	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return nil, err
 	}
 	return s.installRepo.ListByBook(ctx, bookID)
 }
 
-func (s *Service) Get(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error) {
+func (s *service) Get(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error) {
 	plan, err := s.installRepo.GetByID(ctx, planID)
 	if err != nil {
 		return domain.InstallmentPlan{}, err
@@ -53,7 +61,7 @@ func (s *Service) Get(ctx context.Context, userID, planID uuid.UUID) (domain.Ins
 }
 
 // Pay debits the account for the current period and advances current_period atomically.
-func (s *Service) Pay(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error) {
+func (s *service) Pay(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error) {
 	plan, err := s.installRepo.GetByID(ctx, planID)
 	if err != nil {
 		return domain.InstallmentPlan{}, err
@@ -120,11 +128,10 @@ func (s *Service) Pay(ctx context.Context, userID, planID uuid.UUID) (domain.Ins
 		return domain.InstallmentPlan{}, err
 	}
 
-	plan = toInstallmentFromDB(updated)
-	return plan, nil
+	return toInstallmentFromDB(updated), nil
 }
 
-func (s *Service) Cancel(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error) {
+func (s *service) Cancel(ctx context.Context, userID, planID uuid.UUID) (domain.InstallmentPlan, error) {
 	plan, err := s.installRepo.GetByID(ctx, planID)
 	if err != nil {
 		return domain.InstallmentPlan{}, err
@@ -135,7 +142,7 @@ func (s *Service) Cancel(ctx context.Context, userID, planID uuid.UUID) (domain.
 	return s.installRepo.Cancel(ctx, planID)
 }
 
-func (s *Service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
+func (s *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := s.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
 		return domain.ErrBookNotFound

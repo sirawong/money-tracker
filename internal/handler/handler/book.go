@@ -14,10 +14,10 @@ import (
 )
 
 type BookHandler struct {
-	uc *book.Service
+	uc book.Service
 }
 
-func ProvideBookHandler(uc *book.Service) *BookHandler {
+func ProvideBookHandler(uc book.Service) *BookHandler {
 	return &BookHandler{uc: uc}
 }
 

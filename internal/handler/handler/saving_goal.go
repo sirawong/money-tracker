@@ -16,10 +16,10 @@ import (
 )
 
 type SavingGoalHandler struct {
-	svc *savinggoal.Service
+	svc savinggoal.Service
 }
 
-func ProvideSavingGoalHandler(svc *savinggoal.Service) *SavingGoalHandler {
+func ProvideSavingGoalHandler(svc savinggoal.Service) *SavingGoalHandler {
 	return &SavingGoalHandler{svc: svc}
 }
 

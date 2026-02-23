@@ -8,16 +8,24 @@ import (
 	"github.com/siraphopw/money-tracker/internal/domain"
 )
 
-type Service struct {
+type Service interface {
+	Create(ctx context.Context, userID uuid.UUID, params domain.CreateCategoryParams) (domain.Category, error)
+	List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.Category, error)
+	Get(ctx context.Context, userID, bookID, categoryID uuid.UUID) (domain.Category, error)
+	Update(ctx context.Context, userID, bookID uuid.UUID, params domain.UpdateCategoryParams) (domain.Category, error)
+	Delete(ctx context.Context, userID, bookID, categoryID uuid.UUID) error
+}
+
+type service struct {
 	catRepo  domain.CategoryRepository
 	bookRepo domain.BookRepository
 }
 
-func ProvideService(catRepo domain.CategoryRepository, bookRepo domain.BookRepository) *Service {
-	return &Service{catRepo: catRepo, bookRepo: bookRepo}
+func ProvideService(catRepo domain.CategoryRepository, bookRepo domain.BookRepository) Service {
+	return &service{catRepo: catRepo, bookRepo: bookRepo}
 }
 
-func (u *Service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
+func (u *service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
 	book, err := u.bookRepo.GetByID(ctx, bookID)
 	if err != nil {
 		return err
@@ -28,21 +36,21 @@ func (u *Service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.U
 	return nil
 }
 
-func (u *Service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateCategoryParams) (domain.Category, error) {
+func (u *service) Create(ctx context.Context, userID uuid.UUID, params domain.CreateCategoryParams) (domain.Category, error) {
 	if err := u.verifyBookOwnership(ctx, userID, params.BookID); err != nil {
 		return domain.Category{}, err
 	}
 	return u.catRepo.Create(ctx, params)
 }
 
-func (u *Service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.Category, error) {
+func (u *service) List(ctx context.Context, userID, bookID uuid.UUID) ([]domain.Category, error) {
 	if err := u.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return nil, err
 	}
 	return u.catRepo.ListByBook(ctx, bookID)
 }
 
-func (u *Service) Get(ctx context.Context, userID, bookID, categoryID uuid.UUID) (domain.Category, error) {
+func (u *service) Get(ctx context.Context, userID, bookID, categoryID uuid.UUID) (domain.Category, error) {
 	if err := u.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return domain.Category{}, err
 	}
@@ -56,7 +64,7 @@ func (u *Service) Get(ctx context.Context, userID, bookID, categoryID uuid.UUID)
 	return cat, nil
 }
 
-func (u *Service) Update(ctx context.Context, userID, bookID uuid.UUID, params domain.UpdateCategoryParams) (domain.Category, error) {
+func (u *service) Update(ctx context.Context, userID, bookID uuid.UUID, params domain.UpdateCategoryParams) (domain.Category, error) {
 	if err := u.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return domain.Category{}, err
 	}
@@ -70,7 +78,7 @@ func (u *Service) Update(ctx context.Context, userID, bookID uuid.UUID, params d
 	return u.catRepo.Update(ctx, params)
 }
 
-func (u *Service) Delete(ctx context.Context, userID, bookID, categoryID uuid.UUID) error {
+func (u *service) Delete(ctx context.Context, userID, bookID, categoryID uuid.UUID) error {
 	if err := u.verifyBookOwnership(ctx, userID, bookID); err != nil {
 		return err
 	}

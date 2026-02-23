@@ -16,10 +16,10 @@ import (
 )
 
 type BudgetHandler struct {
-	svc *budget.Service
+	svc budget.Service
 }
 
-func ProvideBudgetHandler(svc *budget.Service) *BudgetHandler {
+func ProvideBudgetHandler(svc budget.Service) *BudgetHandler {
 	return &BudgetHandler{svc: svc}
 }
 
