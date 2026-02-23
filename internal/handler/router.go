@@ -15,6 +15,7 @@ func ProvideRouter(
 	categoryHandler *handler.CategoryHandler,
 	accountHandler *handler.AccountHandler,
 	transactionHandler *handler.TransactionHandler,
+	installmentHandler *handler.InstallmentHandler,
 ) *gin.Engine {
 	r := gin.Default()
 
@@ -56,6 +57,13 @@ func ProvideRouter(
 		txs.POST("", transactionHandler.Create)
 		txs.GET("", transactionHandler.List)
 		txs.GET("/:transaction_id", transactionHandler.Get)
+
+		installs := protected.Group("/books/:book_id/installments")
+		installs.POST("", installmentHandler.Create)
+		installs.GET("", installmentHandler.List)
+		installs.GET("/:installment_id", installmentHandler.Get)
+		installs.POST("/:installment_id/pay", installmentHandler.Pay)
+		installs.DELETE("/:installment_id", installmentHandler.Cancel)
 	}
 
 	return r

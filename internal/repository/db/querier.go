@@ -12,9 +12,11 @@ import (
 
 type Querier interface {
 	AddAccountBalance(ctx context.Context, arg AddAccountBalanceParams) (Account, error)
+	CancelInstallmentPlan(ctx context.Context, id pgtype.UUID) (InstallmentPlan, error)
 	CreateAccount(ctx context.Context, arg CreateAccountParams) (Account, error)
 	CreateBook(ctx context.Context, arg CreateBookParams) (Book, error)
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) (Category, error)
+	CreateInstallmentPlan(ctx context.Context, arg CreateInstallmentPlanParams) (InstallmentPlan, error)
 	CreateTransaction(ctx context.Context, arg CreateTransactionParams) (Transaction, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteAccount(ctx context.Context, id pgtype.UUID) error
@@ -24,13 +26,16 @@ type Querier interface {
 	GetAccountForUpdate(ctx context.Context, id pgtype.UUID) (Account, error)
 	GetBook(ctx context.Context, id pgtype.UUID) (Book, error)
 	GetCategory(ctx context.Context, id pgtype.UUID) (Category, error)
+	GetInstallmentPlan(ctx context.Context, id pgtype.UUID) (InstallmentPlan, error)
 	GetTransaction(ctx context.Context, id pgtype.UUID) (Transaction, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	ListAccountsByBook(ctx context.Context, bookID pgtype.UUID) ([]Account, error)
 	ListBooksByUser(ctx context.Context, userID pgtype.UUID) ([]Book, error)
 	ListCategoriesByBook(ctx context.Context, bookID pgtype.UUID) ([]Category, error)
+	ListInstallmentPlansByBook(ctx context.Context, bookID pgtype.UUID) ([]InstallmentPlan, error)
 	ListTransactionsByBook(ctx context.Context, bookID pgtype.UUID) ([]Transaction, error)
+	PayInstallmentPeriod(ctx context.Context, id pgtype.UUID) (InstallmentPlan, error)
 	UpdateAccount(ctx context.Context, arg UpdateAccountParams) (Account, error)
 	UpdateBook(ctx context.Context, arg UpdateBookParams) (Book, error)
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) (Category, error)

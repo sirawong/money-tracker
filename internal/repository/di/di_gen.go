@@ -8,6 +8,7 @@ import (
 
 var RepositorySet = wire.NewSet(
 	internal_repository_postgres.ProvideUserRepo,
+	internal_repository_postgres.ProvideInstallmentRepo,
 	internal_repository_postgres.ProvideTransactionRepo,
 	internal_repository_postgres.ProvideBookRepo,
 	internal_repository_postgres.ProvideAccountRepo,
