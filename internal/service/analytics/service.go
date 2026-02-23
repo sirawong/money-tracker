@@ -1,0 +1,99 @@
+package analytics
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
+
+	"github.com/siraphopw/money-tracker/internal/domain"
+)
+
+type Service struct {
+	repo     domain.AnalyticsRepository
+	bookRepo domain.BookRepository
+	goalRepo domain.SavingGoalRepository
+}
+
+func ProvideService(repo domain.AnalyticsRepository, bookRepo domain.BookRepository, goalRepo domain.SavingGoalRepository) *Service {
+	return &Service{repo: repo, bookRepo: bookRepo, goalRepo: goalRepo}
+}
+
+func (s *Service) verifyBookOwnership(ctx context.Context, userID, bookID uuid.UUID) error {
+	book, err := s.bookRepo.GetByID(ctx, bookID)
+	if err != nil {
+		return domain.ErrBookNotFound
+	}
+	if book.UserID != userID {
+		return domain.ErrBookForbidden
+	}
+	return nil
+}
+
+func (s *Service) GetCashFlow(ctx context.Context, userID, bookID uuid.UUID, period string, from, to time.Time) ([]domain.CashFlowPeriod, error) {
+	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
+		return nil, err
+	}
+	if period == "yearly" {
+		return s.repo.GetCashFlowYearly(ctx, bookID, from, to)
+	}
+	return s.repo.GetCashFlowMonthly(ctx, bookID, from, to)
+}
+
+func (s *Service) GetSpendingBreakdown(ctx context.Context, userID, bookID uuid.UUID, from, to time.Time) ([]domain.SpendingItem, error) {
+	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
+		return nil, err
+	}
+	return s.repo.GetSpendingBreakdown(ctx, bookID, from, to)
+}
+
+func (s *Service) GetNetWorth(ctx context.Context, userID, bookID uuid.UUID) (domain.NetWorth, error) {
+	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
+		return domain.NetWorth{}, err
+	}
+	return s.repo.GetNetWorth(ctx, bookID)
+}
+
+func (s *Service) GetCreditCardSummary(ctx context.Context, userID, bookID uuid.UUID) ([]domain.CreditCardSummary, error) {
+	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
+		return nil, err
+	}
+	return s.repo.GetCreditCardSummary(ctx, bookID)
+}
+
+func (s *Service) GetSavingGoalVelocity(ctx context.Context, userID, bookID uuid.UUID) ([]domain.SavingGoalVelocity, error) {
+	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
+		return nil, err
+	}
+	goals, err := s.goalRepo.ListByBook(ctx, bookID)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	result := make([]domain.SavingGoalVelocity, len(goals))
+	for i, g := range goals {
+		v := domain.SavingGoalVelocity{SavingGoal: g}
+		if !g.IsCompleted() && g.CurrentAmount.IsPositive() {
+			daysElapsed := now.Sub(g.CreatedAt).Hours() / 24
+			if daysElapsed >= 1 {
+				dailyRate := g.CurrentAmount.Div(decimal.NewFromFloat(daysElapsed))
+				if dailyRate.IsPositive() {
+					remaining := g.TargetAmount.Sub(g.CurrentAmount)
+					daysToComplete := int(remaining.Div(dailyRate).IntPart())
+					completion := now.AddDate(0, 0, daysToComplete)
+					v.EstimatedCompletion = &completion
+				}
+			}
+		}
+		result[i] = v
+	}
+	return result, nil
+}
+
+func (s *Service) GetClaimExposure(ctx context.Context, userID, bookID uuid.UUID) (domain.ClaimExposure, error) {
+	if err := s.verifyBookOwnership(ctx, userID, bookID); err != nil {
+		return domain.ClaimExposure{}, err
+	}
+	return s.repo.GetClaimExposure(ctx, bookID)
+}

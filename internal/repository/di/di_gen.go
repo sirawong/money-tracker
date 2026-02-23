@@ -15,4 +15,5 @@ var RepositorySet = wire.NewSet(
 	internal_repository_postgres.ProvideBookRepo,
 	internal_repository_postgres.ProvideAccountRepo,
 	internal_repository_postgres.ProvideCategoryRepo,
+	internal_repository_postgres.ProvideAnalyticsRepo,
 )
