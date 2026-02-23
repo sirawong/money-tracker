@@ -9,7 +9,9 @@ import (
 
 var HandlerSet = wire.NewSet(
 	internal_handler_handler.ProvideAuthHandler,
+	internal_handler_handler.ProvideTransactionHandler,
 	internal_handler_handler.ProvideBookHandler,
+	internal_handler_handler.ProvideAccountHandler,
 	internal_handler_handler.ProvideCategoryHandler,
 	internal_handler.ProvideHTTPServer,
 	internal_handler.ProvideRouter,

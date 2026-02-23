@@ -13,6 +13,8 @@ func ProvideRouter(
 	authHandler *handler.AuthHandler,
 	bookHandler *handler.BookHandler,
 	categoryHandler *handler.CategoryHandler,
+	accountHandler *handler.AccountHandler,
+	transactionHandler *handler.TransactionHandler,
 ) *gin.Engine {
 	r := gin.Default()
 
@@ -42,6 +44,18 @@ func ProvideRouter(
 		categories.GET("/:category_id", categoryHandler.Get)
 		categories.PUT("/:category_id", categoryHandler.Update)
 		categories.DELETE("/:category_id", categoryHandler.Delete)
+
+		accounts := protected.Group("/books/:book_id/accounts")
+		accounts.POST("", accountHandler.Create)
+		accounts.GET("", accountHandler.List)
+		accounts.GET("/:account_id", accountHandler.Get)
+		accounts.PUT("/:account_id", accountHandler.Update)
+		accounts.DELETE("/:account_id", accountHandler.Delete)
+
+		txs := protected.Group("/books/:book_id/transactions")
+		txs.POST("", transactionHandler.Create)
+		txs.GET("", transactionHandler.List)
+		txs.GET("/:transaction_id", transactionHandler.Get)
 	}
 
 	return r

@@ -12,9 +12,11 @@ import (
 	handler2 "github.com/siraphopw/money-tracker/internal/handler"
 	"github.com/siraphopw/money-tracker/internal/handler/handler"
 	"github.com/siraphopw/money-tracker/internal/repository/postgres"
+	"github.com/siraphopw/money-tracker/internal/service/account"
 	"github.com/siraphopw/money-tracker/internal/service/auth"
 	"github.com/siraphopw/money-tracker/internal/service/book"
 	"github.com/siraphopw/money-tracker/internal/service/category"
+	"github.com/siraphopw/money-tracker/internal/service/transaction"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
 
@@ -41,10 +43,11 @@ func NewApplication(cfgPath string) (*Application, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	queries, cleanup, err := db.ProvideConnDB(configConfig)
+	pool, cleanup, err := db.ProvideConnDB(configConfig)
 	if err != nil {
 		return nil, nil, err
 	}
+	queries := db.ProvideQueries(pool)
 	userRepository := postgres.ProvideUserRepo(queries)
 	service := auth.ProvideService(userRepository, pasetoMaker, configConfig)
 	authHandler := handler.ProvideAuthHandler(service)
@@ -54,7 +57,13 @@ func NewApplication(cfgPath string) (*Application, func(), error) {
 	categoryRepository := postgres.ProvideCategoryRepo(queries)
 	categoryService := category.ProvideService(categoryRepository, bookRepository)
 	categoryHandler := handler.ProvideCategoryHandler(categoryService)
-	engine := handler2.ProvideRouter(pasetoMaker, authHandler, bookHandler, categoryHandler)
+	accountRepository := postgres.ProvideAccountRepo(queries)
+	accountService := account.ProvideService(accountRepository, bookRepository)
+	accountHandler := handler.ProvideAccountHandler(accountService)
+	transactionRepository := postgres.ProvideTransactionRepo(queries)
+	transactionService := transaction.ProvideService(pool, transactionRepository, bookRepository)
+	transactionHandler := handler.ProvideTransactionHandler(transactionService)
+	engine := handler2.ProvideRouter(pasetoMaker, authHandler, bookHandler, categoryHandler, accountHandler, transactionHandler)
 	server := handler2.ProvideHTTPServer(configConfig, engine)
 	application := newApplication(server, configConfig)
 	return application, func() {

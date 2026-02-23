@@ -6,6 +6,7 @@ package db
 
 import (
 	"github.com/jackc/pgx/v5/pgtype"
+	decimal "github.com/shopspring/decimal"
 )
 
 type Account struct {
@@ -13,9 +14,9 @@ type Account struct {
 	BookID             pgtype.UUID        `json:"book_id"`
 	Name               string             `json:"name"`
 	Type               string             `json:"type"`
-	Balance            pgtype.Numeric     `json:"balance"`
+	Balance            decimal.Decimal    `json:"balance"`
 	Currency           *string            `json:"currency"`
-	CreditLimit        pgtype.Numeric     `json:"credit_limit"`
+	CreditLimit        *decimal.Decimal   `json:"credit_limit"`
 	BillingDate        *int32             `json:"billing_date"`
 	DueDate            *int32             `json:"due_date"`
 	IncludeBillingDate *bool              `json:"include_billing_date"`
@@ -35,7 +36,7 @@ type Budget struct {
 	ID        pgtype.UUID        `json:"id"`
 	BookID    pgtype.UUID        `json:"book_id"`
 	Name      string             `json:"name"`
-	Amount    pgtype.Numeric     `json:"amount"`
+	Amount    decimal.Decimal    `json:"amount"`
 	Period    string             `json:"period"`
 	StartDate pgtype.Date        `json:"start_date"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
@@ -64,10 +65,10 @@ type InstallmentPlan struct {
 	AccountID     pgtype.UUID        `json:"account_id"`
 	CategoryID    pgtype.UUID        `json:"category_id"`
 	Name          string             `json:"name"`
-	TotalAmount   pgtype.Numeric     `json:"total_amount"`
+	TotalAmount   decimal.Decimal    `json:"total_amount"`
 	TotalPeriods  int32              `json:"total_periods"`
 	CurrentPeriod int32              `json:"current_period"`
-	InterestRate  pgtype.Numeric     `json:"interest_rate"`
+	InterestRate  decimal.Decimal    `json:"interest_rate"`
 	StartDate     pgtype.Date        `json:"start_date"`
 	Status        string             `json:"status"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
@@ -77,8 +78,8 @@ type SavingGoal struct {
 	ID            pgtype.UUID        `json:"id"`
 	BookID        pgtype.UUID        `json:"book_id"`
 	Name          string             `json:"name"`
-	TargetAmount  pgtype.Numeric     `json:"target_amount"`
-	CurrentAmount pgtype.Numeric     `json:"current_amount"`
+	TargetAmount  decimal.Decimal    `json:"target_amount"`
+	CurrentAmount decimal.Decimal    `json:"current_amount"`
 	Deadline      pgtype.Date        `json:"deadline"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 }
@@ -89,7 +90,7 @@ type Transaction struct {
 	FromAccountID       pgtype.UUID        `json:"from_account_id"`
 	ToAccountID         pgtype.UUID        `json:"to_account_id"`
 	CategoryID          pgtype.UUID        `json:"category_id"`
-	Amount              pgtype.Numeric     `json:"amount"`
+	Amount              decimal.Decimal    `json:"amount"`
 	Type                string             `json:"type"`
 	Note                *string            `json:"note"`
 	Tags                []string           `json:"tags"`

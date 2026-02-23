@@ -3,13 +3,17 @@ package di
 
 import (
 	"github.com/google/wire"
+	internal_service_account "github.com/siraphopw/money-tracker/internal/service/account"
 	internal_service_auth "github.com/siraphopw/money-tracker/internal/service/auth"
 	internal_service_book "github.com/siraphopw/money-tracker/internal/service/book"
 	internal_service_category "github.com/siraphopw/money-tracker/internal/service/category"
+	internal_service_transaction "github.com/siraphopw/money-tracker/internal/service/transaction"
 )
 
 var ServiceSet = wire.NewSet(
+	internal_service_transaction.ProvideService,
 	internal_service_category.ProvideService,
 	internal_service_auth.ProvideService,
 	internal_service_book.ProvideService,
+	internal_service_account.ProvideService,
 )

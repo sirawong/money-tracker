@@ -8,4 +8,5 @@ import (
 
 var DbSet = wire.NewSet(
 	internal_adapter_db.ProvideConnDB,
+	internal_adapter_db.ProvideQueries,
 )
