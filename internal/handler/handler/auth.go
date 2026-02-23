@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/service/auth"
 )
 
@@ -18,23 +19,8 @@ func ProvideAuthHandler(uc auth.Service) *AuthHandler {
 	return &AuthHandler{uc: uc}
 }
 
-// Register godoc
-// POST /api/v1/auth/register
-type registerRequest struct {
-	Email        string `json:"email"         binding:"required,email"`
-	Password     string `json:"password"      binding:"required,min=6"`
-	BaseCurrency string `json:"base_currency" binding:"omitempty,len=3"`
-}
-
-type userResponse struct {
-	ID           string `json:"id"`
-	Email        string `json:"email"`
-	BaseCurrency string `json:"base_currency"`
-	CreatedAt    string `json:"created_at"`
-}
-
 func (h *AuthHandler) Register(ctx *gin.Context) {
-	var req registerRequest
+	var req dto.RegisterRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -54,23 +40,11 @@ func (h *AuthHandler) Register(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, toUserResponse(user))
-}
-
-// Login godoc
-// POST /api/v1/auth/login
-type loginRequest struct {
-	Email    string `json:"email"    binding:"required,email"`
-	Password string `json:"password" binding:"required"`
-}
-
-type loginResponse struct {
-	AccessToken string       `json:"access_token"`
-	User        userResponse `json:"user"`
+	ctx.JSON(http.StatusCreated, dto.ToUserResponse(user))
 }
 
 func (h *AuthHandler) Login(ctx *gin.Context) {
-	var req loginRequest
+	var req dto.LoginRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -86,17 +60,8 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusOK, loginResponse{
+	ctx.JSON(http.StatusOK, dto.LoginResponse{
 		AccessToken: result.AccessToken,
-		User:        toUserResponse(result.User),
+		User:        dto.ToUserResponse(result.User),
 	})
-}
-
-func toUserResponse(u domain.User) userResponse {
-	return userResponse{
-		ID:           u.ID.String(),
-		Email:        u.Email,
-		BaseCurrency: u.BaseCurrency,
-		CreatedAt:    u.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
 }

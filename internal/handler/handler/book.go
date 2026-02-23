@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
 	"github.com/siraphopw/money-tracker/internal/service/book"
 	"github.com/siraphopw/money-tracker/pkg/token"
@@ -21,32 +22,8 @@ func ProvideBookHandler(uc book.Service) *BookHandler {
 	return &BookHandler{uc: uc}
 }
 
-type bookRequest struct {
-	Name  string  `json:"name"  binding:"required"`
-	Icon  *string `json:"icon"`
-	Color *string `json:"color" binding:"omitempty,len=7"`
-}
-
-type bookResponse struct {
-	ID        string  `json:"id"`
-	Name      string  `json:"name"`
-	Icon      *string `json:"icon"`
-	Color     *string `json:"color"`
-	CreatedAt string  `json:"created_at"`
-}
-
-func toBookResponse(b domain.Book) bookResponse {
-	return bookResponse{
-		ID:        b.ID.String(),
-		Name:      b.Name,
-		Icon:      b.Icon,
-		Color:     b.Color,
-		CreatedAt: b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
-}
-
 func (h *BookHandler) Create(ctx *gin.Context) {
-	var req bookRequest
+	var req dto.BookRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -62,7 +39,7 @@ func (h *BookHandler) Create(ctx *gin.Context) {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
-	ctx.JSON(http.StatusCreated, toBookResponse(b))
+	ctx.JSON(http.StatusCreated, dto.ToBookResponse(b))
 }
 
 func (h *BookHandler) List(ctx *gin.Context) {
@@ -72,9 +49,9 @@ func (h *BookHandler) List(ctx *gin.Context) {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
-	resp := make([]bookResponse, len(books))
+	resp := make([]dto.BookResponse, len(books))
 	for i, b := range books {
-		resp[i] = toBookResponse(b)
+		resp[i] = dto.ToBookResponse(b)
 	}
 	ctx.JSON(http.StatusOK, resp)
 }
@@ -91,7 +68,7 @@ func (h *BookHandler) Get(ctx *gin.Context) {
 		respondBookError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toBookResponse(b))
+	ctx.JSON(http.StatusOK, dto.ToBookResponse(b))
 }
 
 func (h *BookHandler) Update(ctx *gin.Context) {
@@ -100,7 +77,7 @@ func (h *BookHandler) Update(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid book_id"})
 		return
 	}
-	var req bookRequest
+	var req dto.BookRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -116,7 +93,7 @@ func (h *BookHandler) Update(ctx *gin.Context) {
 		respondBookError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toBookResponse(b))
+	ctx.JSON(http.StatusOK, dto.ToBookResponse(b))
 }
 
 func (h *BookHandler) Delete(ctx *gin.Context) {

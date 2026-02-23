@@ -7,9 +7,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
 	"github.com/siraphopw/money-tracker/internal/service/transaction"
 	"github.com/siraphopw/money-tracker/pkg/token"
@@ -21,66 +21,6 @@ type TransactionHandler struct {
 
 func ProvideTransactionHandler(svc transaction.Service) *TransactionHandler {
 	return &TransactionHandler{svc: svc}
-}
-
-type createTransactionRequest struct {
-	FromAccountID       *string         `json:"from_account_id"`
-	ToAccountID         *string         `json:"to_account_id"`
-	CategoryID          *string         `json:"category_id"`
-	Amount              decimal.Decimal `json:"amount"           binding:"required"`
-	Type                string          `json:"type"             binding:"required,oneof=income expense transfer claim refund"`
-	Note                *string         `json:"note"`
-	Tags                []string        `json:"tags"`
-	TransactionDate     *string         `json:"transaction_date"`
-	ParentTransactionID *string         `json:"parent_transaction_id"`
-}
-
-type transactionResponse struct {
-	ID                  string   `json:"id"`
-	BookID              string   `json:"book_id"`
-	FromAccountID       *string  `json:"from_account_id,omitempty"`
-	ToAccountID         *string  `json:"to_account_id,omitempty"`
-	CategoryID          *string  `json:"category_id,omitempty"`
-	Amount              string   `json:"amount"`
-	Type                string   `json:"type"`
-	Note                *string  `json:"note,omitempty"`
-	Tags                []string `json:"tags"`
-	TransactionDate     string   `json:"transaction_date"`
-	ParentTransactionID *string  `json:"parent_transaction_id,omitempty"`
-	CreatedAt           string   `json:"created_at"`
-}
-
-func toTransactionResponse(t domain.Transaction) transactionResponse {
-	resp := transactionResponse{
-		ID:              t.ID.String(),
-		BookID:          t.BookID.String(),
-		Amount:          t.Amount.String(),
-		Type:            string(t.Type),
-		Note:            t.Note,
-		Tags:            t.Tags,
-		TransactionDate: t.TransactionDate.Format("2006-01-02"),
-		CreatedAt:       t.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
-	if t.FromAccountID != nil {
-		s := t.FromAccountID.String()
-		resp.FromAccountID = &s
-	}
-	if t.ToAccountID != nil {
-		s := t.ToAccountID.String()
-		resp.ToAccountID = &s
-	}
-	if t.CategoryID != nil {
-		s := t.CategoryID.String()
-		resp.CategoryID = &s
-	}
-	if t.ParentTransactionID != nil {
-		s := t.ParentTransactionID.String()
-		resp.ParentTransactionID = &s
-	}
-	if resp.Tags == nil {
-		resp.Tags = []string{}
-	}
-	return resp
 }
 
 func (h *TransactionHandler) List(ctx *gin.Context) {
@@ -95,9 +35,9 @@ func (h *TransactionHandler) List(ctx *gin.Context) {
 		respondTxError(ctx, err)
 		return
 	}
-	resp := make([]transactionResponse, len(txs))
+	resp := make([]dto.TransactionResponse, len(txs))
 	for i, t := range txs {
-		resp[i] = toTransactionResponse(t)
+		resp[i] = dto.ToTransactionResponse(t)
 	}
 	ctx.JSON(http.StatusOK, resp)
 }
@@ -114,7 +54,7 @@ func (h *TransactionHandler) Get(ctx *gin.Context) {
 		respondTxError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toTransactionResponse(t))
+	ctx.JSON(http.StatusOK, dto.ToTransactionResponse(t))
 }
 
 func (h *TransactionHandler) Create(ctx *gin.Context) {
@@ -123,7 +63,7 @@ func (h *TransactionHandler) Create(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid book_id"})
 		return
 	}
-	var req createTransactionRequest
+	var req dto.CreateTransactionRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -153,10 +93,10 @@ func (h *TransactionHandler) Create(ctx *gin.Context) {
 		respondTxError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, toTransactionResponse(t))
+	ctx.JSON(http.StatusCreated, dto.ToTransactionResponse(t))
 }
 
-func buildCreateParams(bookID uuid.UUID, req createTransactionRequest) (domain.CreateTransactionParams, error) {
+func buildCreateParams(bookID uuid.UUID, req dto.CreateTransactionRequest) (domain.CreateTransactionParams, error) {
 	params := domain.CreateTransactionParams{
 		BookID: bookID,
 		Amount: req.Amount,

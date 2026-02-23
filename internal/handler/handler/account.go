@@ -6,9 +6,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
 	"github.com/siraphopw/money-tracker/internal/service/account"
 	"github.com/siraphopw/money-tracker/pkg/token"
@@ -22,68 +22,13 @@ func ProvideAccountHandler(svc account.Service) *AccountHandler {
 	return &AccountHandler{svc: svc}
 }
 
-type createAccountRequest struct {
-	Name               string             `json:"name"         binding:"required"`
-	Type               domain.AccountType `json:"type"       binding:"required,oneof=cash bank credit_card liability"`
-	Balance            decimal.Decimal    `json:"balance"`
-	Currency           string             `json:"currency"     binding:"omitempty,len=3"`
-	CreditLimit        *decimal.Decimal   `json:"credit_limit"`
-	BillingDate        *int32             `json:"billing_date" binding:"omitempty,min=1,max=31"`
-	DueDate            *int32             `json:"due_date"     binding:"omitempty,min=1,max=31"`
-	IncludeBillingDate bool               `json:"include_billing_date"`
-}
-
-type updateAccountRequest struct {
-	Name               string             `json:"name"         binding:"required"`
-	Type               domain.AccountType `json:"type"       binding:"required,oneof=cash bank credit_card liability"`
-	Currency           string             `json:"currency"     binding:"omitempty,len=3"`
-	CreditLimit        *decimal.Decimal   `json:"credit_limit"`
-	BillingDate        *int32             `json:"billing_date" binding:"omitempty,min=1,max=31"`
-	DueDate            *int32             `json:"due_date"     binding:"omitempty,min=1,max=31"`
-	IncludeBillingDate bool               `json:"include_billing_date"`
-}
-
-type accountResponse struct {
-	ID                 string  `json:"id"`
-	BookID             string  `json:"book_id"`
-	Name               string  `json:"name"`
-	Type               string  `json:"type"`
-	Balance            string  `json:"balance"`
-	Currency           string  `json:"currency"`
-	CreditLimit        *string `json:"credit_limit,omitempty"`
-	BillingDate        *int32  `json:"billing_date,omitempty"`
-	DueDate            *int32  `json:"due_date,omitempty"`
-	IncludeBillingDate bool    `json:"include_billing_date"`
-	CreatedAt          string  `json:"created_at"`
-}
-
-func toAccountResponse(a domain.Account) accountResponse {
-	resp := accountResponse{
-		ID:                 a.ID.String(),
-		BookID:             a.BookID.String(),
-		Name:               a.Name,
-		Type:               string(a.Type),
-		Balance:            a.Balance.String(),
-		Currency:           a.Currency,
-		BillingDate:        a.BillingDate,
-		DueDate:            a.DueDate,
-		IncludeBillingDate: a.IncludeBillingDate,
-		CreatedAt:          a.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
-	if a.CreditLimit != nil {
-		s := a.CreditLimit.String()
-		resp.CreditLimit = &s
-	}
-	return resp
-}
-
 func (h *AccountHandler) Create(ctx *gin.Context) {
 	bookID, err := uuid.Parse(ctx.Param("book_id"))
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid book_id"})
 		return
 	}
-	var req createAccountRequest
+	var req dto.CreateAccountRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -108,7 +53,7 @@ func (h *AccountHandler) Create(ctx *gin.Context) {
 		respondAccountError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, toAccountResponse(a))
+	ctx.JSON(http.StatusCreated, dto.ToAccountResponse(a))
 }
 
 func (h *AccountHandler) List(ctx *gin.Context) {
@@ -123,9 +68,9 @@ func (h *AccountHandler) List(ctx *gin.Context) {
 		respondAccountError(ctx, err)
 		return
 	}
-	resp := make([]accountResponse, len(accounts))
+	resp := make([]dto.AccountResponse, len(accounts))
 	for i, a := range accounts {
-		resp[i] = toAccountResponse(a)
+		resp[i] = dto.ToAccountResponse(a)
 	}
 	ctx.JSON(http.StatusOK, resp)
 }
@@ -142,7 +87,7 @@ func (h *AccountHandler) Get(ctx *gin.Context) {
 		respondAccountError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toAccountResponse(a))
+	ctx.JSON(http.StatusOK, dto.ToAccountResponse(a))
 }
 
 func (h *AccountHandler) Update(ctx *gin.Context) {
@@ -151,7 +96,7 @@ func (h *AccountHandler) Update(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid account_id"})
 		return
 	}
-	var req updateAccountRequest
+	var req dto.UpdateAccountRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -175,7 +120,7 @@ func (h *AccountHandler) Update(ctx *gin.Context) {
 		respondAccountError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toAccountResponse(a))
+	ctx.JSON(http.StatusOK, dto.ToAccountResponse(a))
 }
 
 func (h *AccountHandler) Delete(ctx *gin.Context) {

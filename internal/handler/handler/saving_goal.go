@@ -7,9 +7,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
 	savinggoal "github.com/siraphopw/money-tracker/internal/service/saving_goal"
 	"github.com/siraphopw/money-tracker/pkg/token"
@@ -23,62 +23,13 @@ func ProvideSavingGoalHandler(svc savinggoal.Service) *SavingGoalHandler {
 	return &SavingGoalHandler{svc: svc}
 }
 
-type createSavingGoalRequest struct {
-	Name          string          `json:"name"           binding:"required"`
-	TargetAmount  decimal.Decimal `json:"target_amount"  binding:"required"`
-	CurrentAmount decimal.Decimal `json:"current_amount"`
-	Deadline      *string         `json:"deadline"`
-}
-
-type updateSavingGoalRequest struct {
-	Name         string          `json:"name"          binding:"required"`
-	TargetAmount decimal.Decimal `json:"target_amount" binding:"required"`
-	Deadline     *string         `json:"deadline"`
-}
-
-type adjustAmountRequest struct {
-	Amount decimal.Decimal `json:"amount" binding:"required"`
-}
-
-type savingGoalResponse struct {
-	ID            string  `json:"id"`
-	BookID        string  `json:"book_id"`
-	Name          string  `json:"name"`
-	TargetAmount  string  `json:"target_amount"`
-	CurrentAmount string  `json:"current_amount"`
-	Progress      string  `json:"progress"`
-	IsCompleted   bool    `json:"is_completed"`
-	Deadline      *string `json:"deadline,omitempty"`
-	DaysRemaining *int    `json:"days_remaining,omitempty"`
-	CreatedAt     string  `json:"created_at"`
-}
-
-func toSavingGoalResponse(g domain.SavingGoal) savingGoalResponse {
-	resp := savingGoalResponse{
-		ID:            g.ID.String(),
-		BookID:        g.BookID.String(),
-		Name:          g.Name,
-		TargetAmount:  g.TargetAmount.String(),
-		CurrentAmount: g.CurrentAmount.String(),
-		Progress:      g.Progress().StringFixed(2),
-		IsCompleted:   g.IsCompleted(),
-		DaysRemaining: g.DaysRemaining(),
-		CreatedAt:     g.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
-	if g.Deadline != nil {
-		s := g.Deadline.Format("2006-01-02")
-		resp.Deadline = &s
-	}
-	return resp
-}
-
 func (h *SavingGoalHandler) Create(ctx *gin.Context) {
 	bookID, err := uuid.Parse(ctx.Param("book_id"))
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid book_id"})
 		return
 	}
-	var req createSavingGoalRequest
+	var req dto.CreateSavingGoalRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -100,7 +51,7 @@ func (h *SavingGoalHandler) Create(ctx *gin.Context) {
 		respondSavingGoalError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, toSavingGoalResponse(goal))
+	ctx.JSON(http.StatusCreated, dto.ToSavingGoalResponse(goal))
 }
 
 func (h *SavingGoalHandler) List(ctx *gin.Context) {
@@ -115,9 +66,9 @@ func (h *SavingGoalHandler) List(ctx *gin.Context) {
 		respondSavingGoalError(ctx, err)
 		return
 	}
-	resp := make([]savingGoalResponse, len(goals))
+	resp := make([]dto.SavingGoalResponse, len(goals))
 	for i, g := range goals {
-		resp[i] = toSavingGoalResponse(g)
+		resp[i] = dto.ToSavingGoalResponse(g)
 	}
 	ctx.JSON(http.StatusOK, resp)
 }
@@ -134,7 +85,7 @@ func (h *SavingGoalHandler) Get(ctx *gin.Context) {
 		respondSavingGoalError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toSavingGoalResponse(goal))
+	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
 }
 
 func (h *SavingGoalHandler) Update(ctx *gin.Context) {
@@ -143,7 +94,7 @@ func (h *SavingGoalHandler) Update(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid goal_id"})
 		return
 	}
-	var req updateSavingGoalRequest
+	var req dto.UpdateSavingGoalRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -164,7 +115,7 @@ func (h *SavingGoalHandler) Update(ctx *gin.Context) {
 		respondSavingGoalError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toSavingGoalResponse(goal))
+	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
 }
 
 func (h *SavingGoalHandler) Delete(ctx *gin.Context) {
@@ -187,7 +138,7 @@ func (h *SavingGoalHandler) Deposit(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid goal_id"})
 		return
 	}
-	var req adjustAmountRequest
+	var req dto.AdjustAmountRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -198,7 +149,7 @@ func (h *SavingGoalHandler) Deposit(ctx *gin.Context) {
 		respondSavingGoalError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toSavingGoalResponse(goal))
+	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
 }
 
 func (h *SavingGoalHandler) Withdraw(ctx *gin.Context) {
@@ -207,7 +158,7 @@ func (h *SavingGoalHandler) Withdraw(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid goal_id"})
 		return
 	}
-	var req adjustAmountRequest
+	var req dto.AdjustAmountRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -218,7 +169,7 @@ func (h *SavingGoalHandler) Withdraw(ctx *gin.Context) {
 		respondSavingGoalError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toSavingGoalResponse(goal))
+	ctx.JSON(http.StatusOK, dto.ToSavingGoalResponse(goal))
 }
 
 func parseOptionalDate(s *string) (*time.Time, error) {

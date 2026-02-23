@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
 	"github.com/siraphopw/money-tracker/internal/service/category"
 	"github.com/siraphopw/money-tracker/pkg/token"
@@ -21,58 +22,13 @@ func ProvideCategoryHandler(uc category.Service) *CategoryHandler {
 	return &CategoryHandler{uc: uc}
 }
 
-type createCategoryRequest struct {
-	ParentID *string `json:"parent_id"`
-	Name     string  `json:"name"  binding:"required"`
-	Type     *string `json:"type"  binding:"omitempty,oneof=income expense"`
-	Icon     *string `json:"icon"`
-	Color    *string `json:"color" binding:"omitempty,len=7"`
-}
-
-type updateCategoryRequest struct {
-	Name  string  `json:"name"  binding:"required"`
-	Icon  *string `json:"icon"`
-	Color *string `json:"color" binding:"omitempty,len=7"`
-}
-
-type categoryResponse struct {
-	ID        string  `json:"id"`
-	BookID    string  `json:"book_id"`
-	ParentID  *string `json:"parent_id"`
-	Name      string  `json:"name"`
-	Type      *string `json:"type"`
-	Icon      *string `json:"icon"`
-	Color     *string `json:"color"`
-	IsDefault bool    `json:"is_default"`
-	CreatedAt string  `json:"created_at"`
-}
-
-func toCategoryResponse(c domain.Category) categoryResponse {
-	var parentID *string
-	if c.ParentID != nil {
-		s := c.ParentID.String()
-		parentID = &s
-	}
-	return categoryResponse{
-		ID:        c.ID.String(),
-		BookID:    c.BookID.String(),
-		ParentID:  parentID,
-		Name:      c.Name,
-		Type:      c.Type,
-		Icon:      c.Icon,
-		Color:     c.Color,
-		IsDefault: c.IsDefault,
-		CreatedAt: c.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
-}
-
 func (h *CategoryHandler) Create(ctx *gin.Context) {
 	bookID, err := uuid.Parse(ctx.Param("book_id"))
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid book_id"})
 		return
 	}
-	var req createCategoryRequest
+	var req dto.CreateCategoryRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -101,7 +57,7 @@ func (h *CategoryHandler) Create(ctx *gin.Context) {
 		respondCategoryError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, toCategoryResponse(cat))
+	ctx.JSON(http.StatusCreated, dto.ToCategoryResponse(cat))
 }
 
 func (h *CategoryHandler) List(ctx *gin.Context) {
@@ -116,9 +72,9 @@ func (h *CategoryHandler) List(ctx *gin.Context) {
 		respondCategoryError(ctx, err)
 		return
 	}
-	resp := make([]categoryResponse, len(cats))
+	resp := make([]dto.CategoryResponse, len(cats))
 	for i, c := range cats {
-		resp[i] = toCategoryResponse(c)
+		resp[i] = dto.ToCategoryResponse(c)
 	}
 	ctx.JSON(http.StatusOK, resp)
 }
@@ -140,7 +96,7 @@ func (h *CategoryHandler) Get(ctx *gin.Context) {
 		respondCategoryError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toCategoryResponse(cat))
+	ctx.JSON(http.StatusOK, dto.ToCategoryResponse(cat))
 }
 
 func (h *CategoryHandler) Update(ctx *gin.Context) {
@@ -154,7 +110,7 @@ func (h *CategoryHandler) Update(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid category_id"})
 		return
 	}
-	var req updateCategoryRequest
+	var req dto.UpdateCategoryRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -170,7 +126,7 @@ func (h *CategoryHandler) Update(ctx *gin.Context) {
 		respondCategoryError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toCategoryResponse(cat))
+	ctx.JSON(http.StatusOK, dto.ToCategoryResponse(cat))
 }
 
 func (h *CategoryHandler) Delete(ctx *gin.Context) {

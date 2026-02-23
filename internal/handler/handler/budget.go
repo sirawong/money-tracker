@@ -7,9 +7,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
+	"github.com/siraphopw/money-tracker/internal/handler/dto"
 	"github.com/siraphopw/money-tracker/internal/handler/middleware"
 	"github.com/siraphopw/money-tracker/internal/service/budget"
 	"github.com/siraphopw/money-tracker/pkg/token"
@@ -23,67 +23,13 @@ func ProvideBudgetHandler(svc budget.Service) *BudgetHandler {
 	return &BudgetHandler{svc: svc}
 }
 
-type createBudgetRequest struct {
-	Name        string          `json:"name"         binding:"required"`
-	Amount      decimal.Decimal `json:"amount"       binding:"required"`
-	Period      string          `json:"period"       binding:"required,oneof=monthly yearly"`
-	StartDate   string          `json:"start_date"   binding:"required"`
-	CategoryIDs []string        `json:"category_ids"`
-}
-
-type updateBudgetRequest struct {
-	Name      string          `json:"name"       binding:"required"`
-	Amount    decimal.Decimal `json:"amount"     binding:"required"`
-	Period    string          `json:"period"     binding:"required,oneof=monthly yearly"`
-	StartDate string          `json:"start_date" binding:"required"`
-}
-
-type addCategoryRequest struct {
-	CategoryID string `json:"category_id" binding:"required,uuid"`
-}
-
-type budgetResponse struct {
-	ID          string   `json:"id"`
-	BookID      string   `json:"book_id"`
-	Name        string   `json:"name"`
-	Amount      string   `json:"amount"`
-	Period      string   `json:"period"`
-	StartDate   string   `json:"start_date"`
-	CategoryIDs []string `json:"category_ids"`
-	Consumed    string   `json:"consumed"`
-	Remaining   string   `json:"remaining"`
-	OverBudget  bool     `json:"over_budget"`
-	CreatedAt   string   `json:"created_at"`
-}
-
-func toBudgetResponse(bc domain.BudgetConsumption) budgetResponse {
-	b := bc.Budget
-	catIDs := make([]string, len(b.CategoryIDs))
-	for i, id := range b.CategoryIDs {
-		catIDs[i] = id.String()
-	}
-	return budgetResponse{
-		ID:          b.ID.String(),
-		BookID:      b.BookID.String(),
-		Name:        b.Name,
-		Amount:      b.Amount.String(),
-		Period:      string(b.Period),
-		StartDate:   b.StartDate.Format("2006-01-02"),
-		CategoryIDs: catIDs,
-		Consumed:    bc.Consumed.String(),
-		Remaining:   bc.Remaining.String(),
-		OverBudget:  bc.OverBudget,
-		CreatedAt:   b.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
-	}
-}
-
 func (h *BudgetHandler) Create(ctx *gin.Context) {
 	bookID, err := uuid.Parse(ctx.Param("book_id"))
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid book_id"})
 		return
 	}
-	var req createBudgetRequest
+	var req dto.CreateBudgetRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -111,7 +57,7 @@ func (h *BudgetHandler) Create(ctx *gin.Context) {
 		respondBudgetError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, toBudgetResponse(bc))
+	ctx.JSON(http.StatusCreated, dto.ToBudgetResponse(bc))
 }
 
 func (h *BudgetHandler) List(ctx *gin.Context) {
@@ -126,9 +72,9 @@ func (h *BudgetHandler) List(ctx *gin.Context) {
 		respondBudgetError(ctx, err)
 		return
 	}
-	resp := make([]budgetResponse, len(bcs))
+	resp := make([]dto.BudgetResponse, len(bcs))
 	for i, bc := range bcs {
-		resp[i] = toBudgetResponse(bc)
+		resp[i] = dto.ToBudgetResponse(bc)
 	}
 	ctx.JSON(http.StatusOK, resp)
 }
@@ -145,7 +91,7 @@ func (h *BudgetHandler) Get(ctx *gin.Context) {
 		respondBudgetError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toBudgetResponse(bc))
+	ctx.JSON(http.StatusOK, dto.ToBudgetResponse(bc))
 }
 
 func (h *BudgetHandler) Update(ctx *gin.Context) {
@@ -154,7 +100,7 @@ func (h *BudgetHandler) Update(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid budget_id"})
 		return
 	}
-	var req updateBudgetRequest
+	var req dto.UpdateBudgetRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -176,7 +122,7 @@ func (h *BudgetHandler) Update(ctx *gin.Context) {
 		respondBudgetError(ctx, err)
 		return
 	}
-	ctx.JSON(http.StatusOK, toBudgetResponse(bc))
+	ctx.JSON(http.StatusOK, dto.ToBudgetResponse(bc))
 }
 
 func (h *BudgetHandler) Delete(ctx *gin.Context) {
@@ -199,7 +145,7 @@ func (h *BudgetHandler) AddCategory(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid budget_id"})
 		return
 	}
-	var req addCategoryRequest
+	var req dto.AddCategoryRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
