@@ -20,7 +20,9 @@ func ProvideRouter(
 	savingGoalHandler *handler.SavingGoalHandler,
 	analyticsHandler *handler.AnalyticsHandler,
 ) *gin.Engine {
-	r := gin.Default()
+	r := gin.New()
+	r.Use(gin.Recovery())
+	r.Use(middleware.GinSlog())
 
 	r.GET("/health", func(ctx *gin.Context) {
 		ctx.JSON(200, gin.H{"status": "ok"})

@@ -21,6 +21,7 @@ import (
 	"github.com/siraphopw/money-tracker/internal/service/installment"
 	"github.com/siraphopw/money-tracker/internal/service/saving_goal"
 	"github.com/siraphopw/money-tracker/internal/service/transaction"
+	"github.com/siraphopw/money-tracker/pkg/logger"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
 
@@ -39,7 +40,8 @@ import (
 //	  Config + *gin.Engine → newHTTPServer → *http.Server
 //	  *http.Server + Config → newApplication → *Application
 func NewApplication(cfgPath string) (*Application, func(), error) {
-	configConfig, err := config.ProvideConfig(cfgPath)
+	loggerLogger := logger.ProvideGlobalLogger()
+	configConfig, err := config.ProvideConfig(loggerLogger, cfgPath)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -81,7 +83,7 @@ func NewApplication(cfgPath string) (*Application, func(), error) {
 	analyticsHandler := handler.ProvideAnalyticsHandler(analyticsService)
 	engine := handler2.ProvideRouter(pasetoMaker, authHandler, bookHandler, categoryHandler, accountHandler, transactionHandler, installmentHandler, budgetHandler, savingGoalHandler, analyticsHandler)
 	server := handler2.ProvideHTTPServer(configConfig, engine)
-	application := newApplication(server, configConfig)
+	application := newApplication(server, configConfig, loggerLogger)
 	return application, func() {
 		cleanup()
 	}, nil

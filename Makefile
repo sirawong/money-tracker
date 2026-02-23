@@ -1,4 +1,10 @@
-DB_URL=postgresql://postgres:password@localhost:5432/money_tracker?sslmode=disable
+ifneq (,$(wildcard ./.env))
+    include .env
+    export
+endif
+
+# Replace localhost with db for docker-network access
+DB_URL_DOCKER=$(subst localhost,db,$(DB_SOURCE))
 
 .PHONY: run build migrate-up migrate-down sqlc createdb dropdb \
         docker-build docker-up docker-down docker-db \
@@ -11,22 +17,22 @@ build:
 	go build -o bin/api cmd/api/main.go
 
 createdb:
-	createdb --username=postgres --owner=postgres money_tracker
+	docker compose exec db createdb --username=postgres --owner=postgres money_tracker
 
 dropdb:
-	dropdb --username=postgres money_tracker
+	docker compose exec db dropdb --username=postgres money_tracker
 
 migrate-up:
-	migrate -path db/migration -database "$(DB_URL)" -verbose up
+	docker compose run --rm migrate -path=/migration -database="$(DB_URL_DOCKER)" up
 
 migrate-down:
-	migrate -path db/migration -database "$(DB_URL)" -verbose down
+	docker compose run --rm migrate -path=/migration -database="$(DB_URL_DOCKER)" down
 
 migrate-up-1:
-	migrate -path db/migration -database "$(DB_URL)" -verbose up 1
+	docker compose run --rm migrate -path=/migration -database="$(DB_URL_DOCKER)" up 1
 
 migrate-down-1:
-	migrate -path db/migration -database "$(DB_URL)" -verbose down 1
+	docker compose run --rm migrate -path=/migration -database="$(DB_URL_DOCKER)" down 1
 
 sqlc:
 	sqlc generate

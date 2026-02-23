@@ -1,10 +1,12 @@
 package middleware
 
 import (
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/siraphopw/money-tracker/internal/errs"
+	"github.com/siraphopw/money-tracker/internal/handler/response"
 	"github.com/siraphopw/money-tracker/pkg/token"
 )
 
@@ -18,19 +20,25 @@ func Auth(tokenMaker *token.PasetoMaker) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		authHeader := ctx.GetHeader(authorizationHeader)
 		if authHeader == "" {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "authorization header is missing"})
+			err := errs.ErrUnauthorized.New("authorization header is missing")
+			response.HandleResponse(ctx, nil, err)
+			ctx.Abort()
 			return
 		}
 
 		fields := strings.Fields(authHeader)
 		if len(fields) != 2 || strings.ToLower(fields[0]) != authorizationBearer {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid authorization header format"})
+			err := errs.ErrUnauthorized.New("invalid authorization header format")
+			response.HandleResponse(ctx, nil, err)
+			ctx.Abort()
 			return
 		}
 
 		payload, err := tokenMaker.VerifyToken(fields[1])
 		if err != nil {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+			appErr := errs.ErrUnauthorized.WithError(err)
+			response.HandleResponse(ctx, nil, appErr)
+			ctx.Abort()
 			return
 		}
 

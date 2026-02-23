@@ -3,9 +3,11 @@ package di
 
 import (
 	"github.com/google/wire"
+	pkg_logger "github.com/siraphopw/money-tracker/pkg/logger"
 	pkg_token "github.com/siraphopw/money-tracker/pkg/token"
 )
 
 var PkgSet = wire.NewSet(
 	pkg_token.ProvidePasetoMaker,
+	pkg_logger.ProvideGlobalLogger,
 )

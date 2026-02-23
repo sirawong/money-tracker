@@ -3,7 +3,6 @@ package db
 import (
 	"context"
 	"fmt"
-	"log"
 
 	pgxdecimal "github.com/jackc/pgx-shopspring-decimal"
 	"github.com/jackc/pgx/v5"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/siraphopw/money-tracker/internal/config"
 	"github.com/siraphopw/money-tracker/internal/repository/db"
+	"github.com/siraphopw/money-tracker/pkg/logger"
 )
 
 // ProvideConnDB creates a pgxpool connection pool with the decimal codec registered.
@@ -32,7 +32,7 @@ func ProvideConnDB(cfg config.Config) (*pgxpool.Pool, func(), error) {
 		pool.Close()
 		return nil, nil, fmt.Errorf("ping database: %w", err)
 	}
-	log.Println("database connected")
+	logger.Info("database connected")
 	return pool, func() { pool.Close() }, nil
 }
 

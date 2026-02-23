@@ -23,7 +23,10 @@ func (e *AppError) Error() string {
 func (e *AppError) Is(target error) bool {
 	var t *AppError
 	ok := errors.As(target, &t)
-	return ok
+	if !ok {
+		return false
+	}
+	return e.Message == t.Message && e.HttpStatusCode == t.HttpStatusCode
 }
 
 func (e *AppError) Wrap(err error, detailFormat string, args ...any) *AppError {
@@ -62,8 +65,9 @@ func (e *AppError) New(detailFormat string, args ...any) *AppError {
 
 var (
 	// Generic errors
-	ErrInternal   = &AppError{Message: "Internal Server Error", HttpStatusCode: http.StatusInternalServerError}
-	ErrBadRequest = &AppError{Message: "Invalid request", HttpStatusCode: http.StatusBadRequest}
+	ErrInternal     = &AppError{Message: "Internal Server Error", HttpStatusCode: http.StatusInternalServerError}
+	ErrBadRequest   = &AppError{Message: "Invalid request", HttpStatusCode: http.StatusBadRequest}
+	ErrUnauthorized = &AppError{Message: "Unauthorized", HttpStatusCode: http.StatusUnauthorized}
 
 	// Account errors
 	ErrAccountNotFound  = &AppError{Message: "Account not found", HttpStatusCode: http.StatusNotFound}

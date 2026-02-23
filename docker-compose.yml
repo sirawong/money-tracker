@@ -19,13 +19,13 @@ services:
 
   # ── Run migrations (one-shot) ───────────────────────────────────────────────
   migrate:
-    image: ghcr.io/golang-migrate/migrate:latest
+    image: migrate/migrate:v4.18.2
     command:
-      - "-path=/migrations"
+      - "-path=/migration"
       - "-database=postgresql://postgres:password@db:5432/money_tracker?sslmode=disable"
       - "up"
     volumes:
-      - ./db/migration:/migrations:ro
+      - ./db/migration:/migration:ro
     depends_on:
       db:
         condition: service_healthy
@@ -38,11 +38,10 @@ services:
     ports:
       - "8080:8080"
     environment:
-      DB_SOURCE: postgresql://postgres:password@db:5432/money_tracker?sslmode=disable
-      SERVER_ADDRESS: :8080
-      # Must be exactly 32 characters — change this before deploying!
-      TOKEN_SYMMETRIC_KEY: 12345678901234567890123456789012
-      ACCESS_TOKEN_DURATION: 15m
+      - DB_SOURCE=postgresql://postgres:password@db:5432/money_tracker?sslmode=disable
+      - SERVER_ADDRESS=:8080
+      - TOKEN_SYMMETRIC_KEY=${TOKEN_SYMMETRIC_KEY}
+      - ACCESS_TOKEN_DURATION=${ACCESS_TOKEN_DURATION}
     depends_on:
       migrate:
         condition: service_completed_successfully

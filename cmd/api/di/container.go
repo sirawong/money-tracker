@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/siraphopw/money-tracker/internal/config"
+	"github.com/siraphopw/money-tracker/pkg/logger"
 )
 
 // Application holds the wired-up dependencies for the running server.
@@ -15,7 +16,7 @@ type Application struct {
 	cfg        config.Config
 }
 
-func newApplication(srv *http.Server, cfg config.Config) *Application {
+func newApplication(srv *http.Server, cfg config.Config, _ *logger.Logger) *Application {
 	return &Application{httpServer: srv, cfg: cfg}
 }
 

@@ -47,8 +47,6 @@ import (
 EOF
 
 
-
-
         for nd in $NESTED_DI; do
             [ -z "$nd" ] && continue
             ALIAS=$(echo "$nd" | tr '/' '_' | sed 's/_di$//')
