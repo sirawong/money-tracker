@@ -8,6 +8,7 @@ import (
 )
 
 var HandlerSet = wire.NewSet(
+	internal_handler_handler.ProvideSavingGoalHandler,
 	internal_handler_handler.ProvideAuthHandler,
 	internal_handler_handler.ProvideInstallmentHandler,
 	internal_handler_handler.ProvideTransactionHandler,

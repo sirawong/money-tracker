@@ -17,6 +17,7 @@ func ProvideRouter(
 	transactionHandler *handler.TransactionHandler,
 	installmentHandler *handler.InstallmentHandler,
 	budgetHandler *handler.BudgetHandler,
+	savingGoalHandler *handler.SavingGoalHandler,
 ) *gin.Engine {
 	r := gin.Default()
 
@@ -74,6 +75,15 @@ func ProvideRouter(
 		budgets.DELETE("/:budget_id", budgetHandler.Delete)
 		budgets.POST("/:budget_id/categories", budgetHandler.AddCategory)
 		budgets.DELETE("/:budget_id/categories/:category_id", budgetHandler.RemoveCategory)
+
+		goals := protected.Group("/books/:book_id/saving-goals")
+		goals.POST("", savingGoalHandler.Create)
+		goals.GET("", savingGoalHandler.List)
+		goals.GET("/:goal_id", savingGoalHandler.Get)
+		goals.PUT("/:goal_id", savingGoalHandler.Update)
+		goals.DELETE("/:goal_id", savingGoalHandler.Delete)
+		goals.POST("/:goal_id/deposit", savingGoalHandler.Deposit)
+		goals.POST("/:goal_id/withdraw", savingGoalHandler.Withdraw)
 	}
 
 	return r
