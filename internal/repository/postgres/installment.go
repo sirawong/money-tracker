@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/siraphopw/money-tracker/internal/domain"
 	"github.com/siraphopw/money-tracker/internal/errs"
@@ -12,11 +13,12 @@ import (
 )
 
 type installmentRepo struct {
-	q *db.Queries
+	pool *pgxpool.Pool
+	q    *db.Queries
 }
 
-func ProvideInstallmentRepo(q *db.Queries) domain.InstallmentRepository {
-	return &installmentRepo{q: q}
+func ProvideInstallmentRepo(pool *pgxpool.Pool, q *db.Queries) domain.InstallmentRepository {
+	return &installmentRepo{pool: pool, q: q}
 }
 
 func (r *installmentRepo) Create(ctx context.Context, params domain.CreateInstallmentParams) (domain.InstallmentPlan, error) {
@@ -56,12 +58,54 @@ func (r *installmentRepo) ListByBook(ctx context.Context, bookID uuid.UUID) ([]d
 	return plans, nil
 }
 
-func (r *installmentRepo) PayPeriod(ctx context.Context, id uuid.UUID) (domain.InstallmentPlan, error) {
-	row, err := r.q.PayInstallmentPeriod(ctx, pgtype.UUID{Bytes: id, Valid: true})
+// Pay atomically debits the account, records an expense transaction, and advances the period.
+func (r *installmentRepo) Pay(ctx context.Context, plan domain.InstallmentPlan) (domain.InstallmentPlan, error) {
+	payment := plan.MonthlyPayment()
+	dueDate := plan.NextDueDate()
+
+	pgxTx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return domain.InstallmentPlan{}, err
+	}
+	defer pgxTx.Rollback(ctx) //nolint:errcheck
+
+	q := db.New(pgxTx)
+
+	acc, err := q.GetAccountForUpdate(ctx, pgtype.UUID{Bytes: plan.AccountID, Valid: true})
+	if err != nil {
+		return domain.InstallmentPlan{}, errs.ErrAccountNotFound
+	}
+	if acc.Balance.LessThan(payment) {
+		return domain.InstallmentPlan{}, errs.ErrInsufficientBalance
+	}
+
+	if _, err := q.AddAccountBalance(ctx, db.AddAccountBalanceParams{
+		ID:      pgtype.UUID{Bytes: plan.AccountID, Valid: true},
+		Balance: payment.Neg(),
+	}); err != nil {
+		return domain.InstallmentPlan{}, err
+	}
+
+	if _, err := q.CreateTransaction(ctx, db.CreateTransactionParams{
+		BookID:          pgtype.UUID{Bytes: plan.BookID, Valid: true},
+		FromAccountID:   pgtype.UUID{Bytes: plan.AccountID, Valid: true},
+		CategoryID:      pgtype.UUID{Bytes: plan.CategoryID, Valid: true},
+		Amount:          payment,
+		Type:            string(domain.TransactionTypeExpense),
+		TransactionDate: pgtype.Date{Time: dueDate, Valid: true},
+	}); err != nil {
+		return domain.InstallmentPlan{}, err
+	}
+
+	updated, err := q.PayInstallmentPeriod(ctx, pgtype.UUID{Bytes: plan.ID, Valid: true})
 	if err != nil {
 		return domain.InstallmentPlan{}, errs.ErrInstallmentNotActive
 	}
-	return toInstallment(row), nil
+
+	if err := pgxTx.Commit(ctx); err != nil {
+		return domain.InstallmentPlan{}, err
+	}
+	return toInstallment(updated), nil
 }
 
 func (r *installmentRepo) Cancel(ctx context.Context, id uuid.UUID) (domain.InstallmentPlan, error) {

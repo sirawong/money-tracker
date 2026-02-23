@@ -57,6 +57,7 @@ type InstallmentRepository interface {
 	Create(ctx context.Context, params CreateInstallmentParams) (InstallmentPlan, error)
 	GetByID(ctx context.Context, id uuid.UUID) (InstallmentPlan, error)
 	ListByBook(ctx context.Context, bookID uuid.UUID) ([]InstallmentPlan, error)
-	PayPeriod(ctx context.Context, id uuid.UUID) (InstallmentPlan, error)
+	// Pay atomically debits the account, records an expense transaction, and advances the period.
+	Pay(ctx context.Context, plan InstallmentPlan) (InstallmentPlan, error)
 	Cancel(ctx context.Context, id uuid.UUID) (InstallmentPlan, error)
 }

@@ -8,7 +8,8 @@ DB_URL_DOCKER=$(subst localhost,db,$(DB_SOURCE))
 
 .PHONY: run build migrate-up migrate-down sqlc createdb dropdb \
         docker-build docker-up docker-down docker-db \
-        wire wire-install generate
+        wire wire-install generate \
+        test test-cover test-service
 
 run:
 	go run cmd/api/main.go
@@ -48,6 +49,16 @@ generate: wire sqlc
 
 tidy:
 	go mod tidy
+
+# Testing ---------------------------------------------------------------------
+test:
+	go test ./... -count=1
+
+test-cover:
+	go test ./... -count=1 -coverprofile=coverage.out && go tool cover -func=coverage.out
+
+test-service:
+	go test ./internal/service/... -count=1 -coverprofile=coverage.out && go tool cover -func=coverage.out
 
 # Docker -----------------------------------------------------------------------
 docker-build:

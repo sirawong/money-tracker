@@ -47,7 +47,9 @@ type CreateTransactionParams struct {
 }
 
 type TransactionRepository interface {
-	Create(ctx context.Context, params CreateTransactionParams) (Transaction, error)
 	GetByID(ctx context.Context, id uuid.UUID) (Transaction, error)
 	ListByBook(ctx context.Context, bookID uuid.UUID) ([]Transaction, error)
+	// CreateAtomic creates a transaction record and atomically updates account balances.
+	// FromAccountID (if set) is debited; ToAccountID (if set) is credited.
+	CreateAtomic(ctx context.Context, params CreateTransactionParams) (Transaction, error)
 }
